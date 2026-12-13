@@ -1,0 +1,19 @@
+# Original game files and anything extracted from them must never be committed.
+*.exe
+*.zip
+die_win64_*/
+extracted/
+dump*.bin
+
+# Ghidra projects contain the imported binary
+*.gpr
+*.rep/
+*.lock
+
+# Build and tool output
+build/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/

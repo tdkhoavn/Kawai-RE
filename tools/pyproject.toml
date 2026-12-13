@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kawai-tools"
+version = "0.1.0"
+description = "Unpacker, VB5 parser and asset extractor for D4s.exe v1.02"
+requires-python = ">=3.11"
+dependencies = ["unicorn>=2.1", "pillow>=10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["kawai_tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Unicorn raises and handles access violations internally on Windows;
+# faulthandler would report each one as a crash.
+addopts = "-p no:faulthandler"
