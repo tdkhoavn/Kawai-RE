@@ -1,0 +1,14 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "mingw64",
+      "displayName": "MSYS2 mingw64",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_CXX_COMPILER": "g++", "CMAKE_C_COMPILER": "gcc" }
+    }
+  ],
+  "buildPresets": [{ "name": "mingw64", "configurePreset": "mingw64" }],
+  "testPresets": [{ "name": "mingw64", "configurePreset": "mingw64", "output": { "outputOnFailure": true } }]
+}

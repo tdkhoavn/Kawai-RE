@@ -7,7 +7,7 @@ name = "kawai-tools"
 version = "0.1.0"
 description = "Unpacker, VB5 parser and asset extractor for D4s.exe v1.02"
 requires-python = ">=3.11"
-dependencies = ["unicorn>=2.1", "pillow>=10"]
+dependencies = ["unicorn>=2.1", "capstone>=5", "pillow>=10"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

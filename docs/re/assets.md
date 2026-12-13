@@ -4,7 +4,9 @@
 
 ## Âm thanh và nhạc
 
-Nằm trong resource của PE: WAV loại `CUSTOM` id 201–206, MIDI loại `MIDI` id 101–103. Chưa xác định mỗi file dùng ở đâu.
+Nằm trong resource của PE: WAV loại `CUSTOM` id 201–206, MIDI loại `MIDI` id 101–103. Cách dùng nằm trong [gameplay.md](../spec/gameplay.md#âm-thanh-và-nhạc).
+
+`Form_Load` phát bài 101. Khi bài hiện tại hết, `Timer_PlayMidi` (`0x4B31F0`) tăng id lên 1, và nếu id lớn hơn 102 thì quay về 101. Vì vậy bài 103 không bao giờ được phát.
 
 ## Hình trong dữ liệu form
 
@@ -34,8 +36,8 @@ Kích thước lấy từ các lệnh gọi `BitBlt` trong `0x4AABB0` và `0x4AC
 - Cột của hình là `index Mod 9`, index bắt đầu từ 0 (`0x4AB41B`–`0x4AB426`).
 - Original vẽ mask bằng `SRCAND` (`0x8800C6`), rồi vẽ hình bằng `SRCPAINT` (`0xEE0086`).
 - Biến `0x4B6070` chọn màu mặt Tile.
-- Hàng mặt thứ hai được đặt tên `selected` trong output. Tên này dựa vào hình hướng dẫn, chưa xác minh bằng code.
-- Hình 34–37 trông giống hệt nhau, và 38–41 cũng vậy. Chưa rõ lý do.
+- Hàng mặt thứ hai được đặt tên `selected` trong output. Hàm `Draw` dùng hàng này cho Tile đang chọn.
+- Hình 34–37 cùng một loại và 38–41 cùng một loại, xem [gameplay.md](../spec/gameplay.md#board).
 
 Mask được lưu dạng JPEG nên có nhiễu. Khi cắt ra PNG, extractor lấy ngưỡng 128 để có alpha 0 hoặc 255, vì vậy viền có thể lệch nhẹ so với Original. Sheet gốc vẫn được giữ nguyên byte.
 

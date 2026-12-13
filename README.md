@@ -7,8 +7,40 @@ Repo này **không chứa** file exe gốc hay tài nguyên của game. Bạn ph
 ## Trạng thái
 
 - [x] Unpack, đọc cấu trúc VB5 và tách tài nguyên
-- [ ] Stage 1: dịch ngược, đặc tả, lõi C++, giao diện SDL2, đối chiếu
-- [ ] Các Stage còn lại
+- [x] Luật của cả 7 Stage: dịch ngược, đặc tả, lõi C++ có test đối chiếu với code gốc
+- [x] Giao diện SDL2: chơi được từ đầu đến cuối
+- [ ] So sánh với Original trong máy ảo Windows 7
+- [ ] Record, gồm cả nhập tên
+
+## Build và chơi
+
+Cần MSYS2 với các gói `mingw-w64-x86_64-gcc`, `mingw-w64-x86_64-cmake` và `mingw-w64-x86_64-ninja`. Chạy trong cửa sổ "MSYS2 MINGW64". Lần đầu CMake sẽ tải SDL2, nên cần mạng.
+
+```sh
+cmake --preset mingw64
+cmake --build --preset mingw64
+ctest --preset mingw64
+build/kawai.exe
+```
+
+Game dùng bộ hình thay thế trong `assets/placeholder`. Để dùng hình gốc, tách tài nguyên vào thư mục `original` cạnh file exe:
+
+```sh
+.venv/Scripts/python -m kawai_tools extract <D4s.exe> build/original
+```
+
+Đừng đưa thư mục `original` cho người khác, vì hình trong đó có bản quyền.
+
+File `kawai.ini` cạnh file exe là tùy chọn, mỗi dòng có dạng `khóa = giá trị`:
+
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `assets` | tự chọn | Thư mục tài nguyên |
+| `seed` | theo giờ | Trạng thái đầu của `Rnd`, 0–16777215. Cùng seed thì cùng các Board |
+| `sound`, `music` | `true` | Bật âm thanh, nhạc |
+| `clearBeatsTimeUp`, `fullBonusInMessage` | `false` | Sửa các [Quirk](docs/spec/gameplay.md#quirk) |
+
+Có thể dùng `--assets <thư mục>` và `--seed <số>` trên dòng lệnh thay cho file này.
 
 ## Công cụ Python
 
@@ -31,6 +63,12 @@ Chạy test, trong đó `KAWAI_EXE` là đường dẫn tới file gốc. Nếu 
 
 ```sh
 KAWAI_EXE=<D4s.exe> .venv/Scripts/python -m pytest tools
+```
+
+Tạo lại dữ liệu chuẩn cho test C++ bằng cách chạy code của Original trên máy ảo CPU, mất khoảng 3 phút:
+
+```sh
+.venv/Scripts/python -m kawai_tools golden <D4s.exe> tests/data/original_board.txt
 ```
 
 ## Dùng với Ghidra

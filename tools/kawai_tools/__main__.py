@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import KNOWN_SHA256, ghidra, vb5
+from . import KNOWN_SHA256, disasm, ghidra, oracle, vb5
 from .extract import extract
 from .pe import PEError
 from .unpack import UnpackError, unpack
@@ -23,6 +23,9 @@ def main(argv: list[str] | None = None) -> int:
         sub = commands.add_parser(name, help=text)
         sub.add_argument("exe", type=Path)
         sub.add_argument("out_dir", type=Path)
+    sub = commands.add_parser("golden", help="write reference answers for the Rewrite's tests (takes minutes)")
+    sub.add_argument("exe", type=Path)
+    sub.add_argument("out_file", type=Path)
     args = parser.parse_args(argv)
 
     try:
@@ -34,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         image = unpack(raw)
         project = vb5.parse(image)
+        if args.command == "golden":
+            args.out_file.write_text(oracle.golden(image, project), encoding="utf-8", newline="\n")
+            return 0
         args.out_dir.mkdir(parents=True, exist_ok=True)
         if args.command == "extract":
             manifest = extract(raw, image, project, args.out_dir)
@@ -55,6 +61,10 @@ def _analyze(raw, image, project, out: Path) -> None:
     (out / "vb.json").write_text(
         json.dumps(dataclasses.asdict(project), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
+    asm = out / "asm"
+    asm.mkdir(exist_ok=True)
+    for name, lines in disasm.listing(image, project).items():
+        (asm / f"{name}.asm").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

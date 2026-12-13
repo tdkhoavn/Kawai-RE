@@ -10,6 +10,7 @@ from PIL import Image as Pillow
 
 from kawai_tools import ghidra, vb5
 from kawai_tools.extract import extract
+from kawai_tools.oracle import Oracle, full_board, next_seed
 from kawai_tools.pe import PE
 from kawai_tools.unpack import unpack
 
@@ -94,3 +95,24 @@ def test_rebuilt_pe(raw, image, project):
     lookup, _, _, name, iat = struct.unpack_from("<5I", pe.data, desc)
     assert pe.data[name:name + 12] == b"MSVBVM50.DLL"
     assert image.base + iat in image.imports
+
+
+def test_oracle_shuffle_uses_the_runtime_fpu_precision(image, project):
+    # Rounding Rnd * 143 to Single would turn 142.99999 into 143 here.
+    def rounds_up(seed):
+        product = next_seed(seed) / 2**24 * 143
+        return int(struct.unpack("<f", struct.pack("<f", product))[0]) > int(product)
+
+    seed = next(s for s in range(1 << 24) if rounds_up(s))
+    oracle = Oracle(image, project)
+    oracle.set_board(full_board())
+    end = oracle.shuffle(seed)
+
+    tiles, state = [c for c in full_board() if c[0]], seed
+    for _ in range(80):
+        for i in range(len(tiles)):
+            state = next_seed(state)
+            j = state * (len(tiles) - 1) >> 24
+            tiles[i], tiles[j] = tiles[j], tiles[i]
+    assert [c for c in oracle.get_board() if c[0]] == tiles
+    assert end == state
