@@ -9,8 +9,8 @@ Repo này **không chứa** file exe gốc hay tài nguyên của game. Bạn ph
 - [x] Unpack, đọc cấu trúc VB5 và tách tài nguyên
 - [x] Luật của cả 7 Stage: dịch ngược, đặc tả, lõi C++ có test đối chiếu với code gốc
 - [x] Giao diện SDL2: chơi được từ đầu đến cuối
+- [x] Record, gồm cả nhập tên và lấy lại Record của bản gốc
 - [ ] So sánh với Original trong máy ảo Windows 7
-- [ ] Record, gồm cả nhập tên
 
 ## Build và chơi
 
@@ -41,6 +41,8 @@ File `kawai.ini` cạnh file exe là tùy chọn, mỗi dòng có dạng `khóa 
 | `clearBeatsTimeUp`, `fullBonusInMessage` | `false` | Sửa các [Quirk](docs/spec/gameplay.md#quirk) |
 
 Có thể dùng `--assets <thư mục>` và `--seed <số>` trên dòng lệnh thay cho file này.
+
+Kết quả được lưu trong `record.txt` cạnh file exe. Nếu bạn có Record của bản gốc ở máy khác, hãy chép `d4s.hst` vào cạnh file exe trước lần chạy đầu. Chi tiết: [docs/spec/record.md](docs/spec/record.md).
 
 ## Công cụ Python
 

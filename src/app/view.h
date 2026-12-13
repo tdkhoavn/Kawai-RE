@@ -7,6 +7,7 @@
 #include "app/sdl.h"
 #include "app/settings.h"
 #include "core/game.h"
+#include "core/record.h"
 
 namespace kawai {
 
@@ -22,6 +23,9 @@ public:
     void drawTitle();
     void drawGame(const Game& game, std::optional<Point> hover);
 
+    // `newRow` is the row whose name is being typed, shown as `name`.
+    void drawRecord(const Record& record, std::optional<int> newRow, const std::string& name);
+
     // The cell at a logical position, if it is inside the Board.
     static std::optional<Point> cellAt(int x, int y);
 
@@ -34,12 +38,16 @@ private:
     void drawNumber(int value, int x, int y);
     void drawLink(const Link& link);
     void drawMessage(const std::string& text);
-    void drawText(const std::string& text, int centerX, int y, SDL_Color color);
+    void drawPanel(const SDL_Rect& box);
+    enum class Align { Center, Right };
+    void drawText(const std::string& text, int x, int y, SDL_Color color, Align align = Align::Center);
+    TTF_Font* fontFor(const std::string& text);
     std::string string(const std::string& key, const std::map<std::string, int>& values = {}) const;
 
     SDL_Renderer* renderer_;
     KeyValues strings_;
     SdlPtr<TTF_Font> font_;
+    SdlPtr<TTF_Font> chineseFont_;  // of Windows; may be missing
     std::array<SdlPtr<SDL_Texture>, 42> tiles_;
     std::array<SdlPtr<SDL_Texture>, 6> faces_, selectedFaces_;
     std::array<SdlPtr<SDL_Texture>, Board::kStageCount> backgrounds_;

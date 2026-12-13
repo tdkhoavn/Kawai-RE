@@ -88,7 +88,7 @@ Tile giữ nguyên thứ tự tương đối khi dồn. Viền không bao giờ 
 | Qua Stage 7 | Số giây còn lại + 50 × số lượt, sau khi đã cộng lượt của Stage 7 |
 | Hết giờ | 50 × số lượt |
 
-Hết giờ thì ván kết thúc. Qua Stage 7 cũng kết thúc ván. Cuối ván, nếu điểm **lớn hơn** điểm hạng 10 trong Record thì người chơi được nhập tên. Thoát giữa chừng thì không xét Record.
+Hết giờ thì ván kết thúc. Qua Stage 7 cũng kết thúc ván. Cuối ván, nếu điểm **lớn hơn** điểm hạng 10 trong Record thì người chơi được nhập tên. Thoát giữa chừng thì không xét Record. Xem [record.md](record.md).
 
 ## Âm thanh và nhạc
 

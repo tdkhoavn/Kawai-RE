@@ -30,6 +30,12 @@ SdlPtr<T> own(T* p, const std::string& what) {
     return SdlPtr<T>(p);
 }
 
+inline bool fileExists(const std::string& path) {
+    SDL_RWops* file = SDL_RWFromFile(path.c_str(), "rb");
+    if (file) SDL_RWclose(file);
+    return file != nullptr;
+}
+
 // Paths are UTF-8, so files are read through SDL rather than <fstream>.
 inline std::string readFile(const std::string& path) {
     std::size_t size = 0;

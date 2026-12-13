@@ -29,6 +29,14 @@ void run(const std::string& assets, const std::string& out) {
     view.drawTitle();
     save("title");
 
+    Record record;
+    for (int i = 1; i <= 7; ++i) record.insert("Player", i * 620);
+    record.insert("小明", 6080);
+    view.drawRecord(record, std::nullopt, "");
+    save("record");
+    view.drawRecord(record, record.insert("Player", 2500), "Nguyễn");
+    save("record_name");
+
     VbRandom random(444440);  // clears every Stage when played with playPair()
     Game game(random);
     const auto playPair = [&](bool show) {

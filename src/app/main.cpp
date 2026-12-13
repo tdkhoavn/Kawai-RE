@@ -7,6 +7,8 @@
 #include <string>
 
 #include "app/audio.h"
+#include "app/name_field.h"
+#include "app/record_file.h"
 #include "app/sdl.h"
 #include "app/settings.h"
 #include "app/view.h"
@@ -40,15 +42,9 @@ struct Libraries {
     }
 };
 
-bool exists(const std::string& path) {
-    SDL_RWops* file = SDL_RWFromFile(path.c_str(), "rb");
-    if (file) SDL_RWclose(file);
-    return file != nullptr;
-}
-
 Settings readSettings(const std::string& base, int argc, char** argv) {
     Settings settings;
-    if (exists(base + "kawai.ini")) applySettings(parseKeyValues(readFile(base + "kawai.ini")), settings);
+    if (fileExists(base + "kawai.ini")) applySettings(parseKeyValues(readFile(base + "kawai.ini")), settings);
     for (int i = 1; i < argc; i += 2) {
         const std::string option = argv[i];
         if ((option != "--assets" && option != "--seed") || i + 1 == argc)
@@ -56,7 +52,7 @@ Settings readSettings(const std::string& base, int argc, char** argv) {
         applySettings({{option.substr(2), argv[i + 1]}}, settings);
     }
     if (settings.assets.empty())
-        settings.assets = base + (exists(base + "original/manifest.json") ? "original" : "assets/placeholder");
+        settings.assets = base + (fileExists(base + "original/manifest.json") ? "original" : "assets/placeholder");
     return settings;
 }
 
@@ -79,9 +75,10 @@ VbRandom createRandom(const Settings& settings) {
 
 class App {
 public:
-    App(SDL_Window* window, SDL_Renderer* renderer, View& view, Audio& audio, const Settings& settings)
+    App(SDL_Window* window, SDL_Renderer* renderer, View& view, Audio& audio, const Settings& settings,
+        const std::string& folder)
         : window_(window), renderer_(renderer), view_(view), audio_(audio), fixes_(settings.fixes),
-          random_(createRandom(settings)) {}
+          random_(createRandom(settings)), folder_(folder), record_(loadRecord(folder)) {}
 
     void run() {
         Uint32 last = SDL_GetTicks();
@@ -105,16 +102,25 @@ public:
 
 private:
     void draw() {
-        if (game_) view_.drawGame(*game_, hover_);
+        if (showRecord_) view_.drawRecord(record_, newRow_, name_.text());
+        else if (game_) view_.drawGame(*game_, hover_);
         else view_.drawTitle();
         SDL_RenderPresent(renderer_);
     }
 
     void handle(const SDL_Event& event) {
         switch (event.type) {
-            case SDL_QUIT: running_ = false; break;
+            case SDL_QUIT:
+                if (game_ && game_->phase() == Phase::GameOver) endGame();
+                if (showRecord_) closeRecord();
+                running_ = false;
+                break;
             case SDL_KEYDOWN:
-                if (!event.key.repeat) press(event.key.keysym);
+                if (newRow_ && event.key.keysym.sym == SDLK_BACKSPACE) name_.eraseLast();
+                else if (!event.key.repeat) press(event.key.keysym);
+                break;
+            case SDL_TEXTINPUT:
+                if (newRow_) name_.append(event.text.text);
                 break;
             case SDL_MOUSEMOTION: hover_ = View::cellAt(event.motion.x, event.motion.y); break;
             case SDL_MOUSEBUTTONDOWN: click(event.button); break;
@@ -129,18 +135,34 @@ private:
                 else proceed();
                 break;
             case SDLK_F11: toggleFullscreen(); break;
-            case SDLK_s: audio_.toggleSound(); break;
-            case SDLK_m: audio_.toggleMusic(); break;
             case SDLK_ESCAPE:
-                if (game_) leaveGame();
+                // Like closing the window of the Original, this keeps the name.
+                if (showRecord_) closeRecord();
+                else if (game_ && game_->phase() == Phase::GameOver) endGame();
+                else if (game_) leaveGame();
                 else running_ = false;
                 break;
+            default:
+                if (!newRow_) pressLetter(key.sym);
+                break;
+        }
+    }
+
+    // Letters belong to the name while one is being typed.
+    void pressLetter(SDL_Keycode key) {
+        switch (key) {
+            case SDLK_r:
+                if (!game_) showRecord_ = true;
+                break;
+            case SDLK_s: audio_.toggleSound(); break;
+            case SDLK_m: audio_.toggleMusic(); break;
             default: break;
         }
     }
 
     void click(const SDL_MouseButtonEvent& event) {
-        const bool playing = game_ && (game_->phase() == Phase::Playing || game_->phase() == Phase::Linking);
+        if (newRow_) return;  // a stray click must not end the typing
+        const bool playing = !showRecord_ && game_ && (game_->phase() == Phase::Playing || game_->phase() == Phase::Linking);
         if (!playing) {
             if (event.button == SDL_BUTTON_LEFT) proceed();
         } else if (event.button != SDL_BUTTON_LEFT) {
@@ -150,11 +172,34 @@ private:
         }
     }
 
-    // Start a game, or dismiss the message on screen.
+    // Start a game, or dismiss what is on screen.
     void proceed() {
-        if (!game_) game_.emplace(random_, faceColor_, fixes_);
-        else if (game_->phase() == Phase::GameOver) leaveGame();
+        if (showRecord_) closeRecord();
+        else if (!game_) game_.emplace(random_, faceColor_, fixes_);
+        else if (game_->phase() == Phase::GameOver) endGame();
         else game_->proceed();
+    }
+
+    // The result is saved right away, under the last name used; closeRecord()
+    // replaces the name.
+    void endGame() {
+        const int score = game_->score();
+        leaveGame();
+        if (!record_.qualifies(score)) return;
+        newRow_ = record_.insert(name_.text(), score);
+        saveRecord(folder_, record_);
+        showRecord_ = true;
+        SDL_StartTextInput();
+    }
+
+    void closeRecord() {
+        if (newRow_) {
+            record_.rename(*newRow_, name_.text());
+            saveRecord(folder_, record_);
+            newRow_.reset();
+            SDL_StopTextInput();
+        }
+        showRecord_ = false;
     }
 
     void leaveGame() {
@@ -174,6 +219,11 @@ private:
     QuirkFixes fixes_;
     VbRandom random_;
     int faceColor_ = 0;  // carried from one game to the next
+    std::string folder_;
+    Record record_;
+    bool showRecord_ = false;
+    std::optional<int> newRow_;  // the row whose name is being typed
+    NameField name_{"Player"};   // kept from one game to the next
     std::optional<Game> game_;
     std::optional<Point> hover_;
     bool running_ = true;
@@ -194,10 +244,12 @@ void run(int argc, char** argv) {
     SDL_RenderSetLogicalSize(renderer.get(), View::kWidth, View::kHeight);
     SDL_RenderSetIntegerScale(renderer.get(), SDL_TRUE);
 
+    SDL_StopTextInput();  // only wanted while a name is typed
+
     View view(renderer.get(), settings.assets, base + "assets/fonts/NotoSans-Bold.ttf",
               parseKeyValues(readFile(base + "assets/lang/vi.ini")));
     Audio audio(settings.assets, settings.sound, settings.music);
-    App(window.get(), renderer.get(), view, audio, settings).run();
+    App(window.get(), renderer.get(), view, audio, settings, base).run();
 }
 
 }  // namespace

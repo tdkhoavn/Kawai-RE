@@ -36,6 +36,11 @@ void setColor(SDL_Renderer* renderer, SDL_Color c) {
 View::View(SDL_Renderer* renderer, const std::string& assets, const std::string& font, KeyValues strings)
     : renderer_(renderer), strings_(std::move(strings)) {
     font_ = own(TTF_OpenFont(font.c_str(), kFontSize), font);
+    // Names taken over from the Original may be in Chinese. Windows 7 has
+    // msjh.ttf, later versions msjh.ttc.
+    for (const char* file : {"msjh.ttc", "msjh.ttf", "mingliu.ttc"})
+        if (const char* windows = SDL_getenv("SystemRoot"); windows && !chineseFont_)
+            chineseFont_.reset(TTF_OpenFont((std::string(windows) + "/Fonts/" + file).c_str(), kFontSize));
     TTF_SetFontWrappedAlign(font_.get(), TTF_WRAPPED_ALIGN_CENTER);
     for (std::size_t i = 0; i < tiles_.size(); ++i)
         tiles_[i] = load(assets + "/tiles/" + (i < 10 ? "0" : "") + std::to_string(i) + ".png");
@@ -168,21 +173,65 @@ void View::drawMessage(const std::string& text) {
     const int lineHeight = TTF_FontLineSkip(font_.get());
     const int height = (lines + 2) * lineHeight + 40;
     const SDL_Rect box{(kWidth - 480) / 2, (kHeight - height) / 2, 480, height};
+    drawPanel(box);
+    drawText(text, kWidth / 2, box.y + 20, kWhite);
+    drawText(string("continue"), kWidth / 2, box.y + height - 20 - lineHeight, kGray);
+}
+
+void View::drawPanel(const SDL_Rect& box) {
     SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
     setColor(renderer_, {0, 0, 0, 215});
     SDL_RenderFillRect(renderer_, &box);
     SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_NONE);
     setColor(renderer_, kYellow);
     SDL_RenderDrawRect(renderer_, &box);
-    drawText(text, kWidth / 2, box.y + 20, kWhite);
-    drawText(string("continue"), kWidth / 2, box.y + height - 20 - lineHeight, kGray);
 }
 
-void View::drawText(const std::string& text, int centerX, int y, SDL_Color color) {
+void View::drawRecord(const Record& record, std::optional<int> newRow, const std::string& name) {
+    constexpr int kTop = 60, kRowHeight = 32;
+    constexpr int kRankX = 244, kNameX = 374, kScoreX = 544;  // center, center, right edge
+    setColor(renderer_, {0, 0, 0, 255});
+    SDL_RenderClear(renderer_);
+    copyWhole(title_.get(), (kWidth - 500) / 2, (kHeight - 375) / 2 - 20);
+    drawPanel({(kWidth - 400) / 2, kTop - 20, 400, kRowHeight * (Record::kSize + 3) + 34});
+
+    drawText(string("record_rank"), kRankX, kTop, kYellow);
+    drawText(string("record_name"), kNameX, kTop, kYellow);
+    drawText(string("record_score"), kScoreX, kTop, kYellow, Align::Right);
+    for (int row = 0; row < Record::kSize; ++row) {
+        const auto& entry = record.entries()[row];
+        const int y = kTop + kRowHeight * (row + 1);
+        const SDL_Color color = row == newRow ? kYellow : kWhite;
+        drawText(std::to_string(row + 1), kRankX, y, color);
+        drawText(row == newRow ? name : entry.name, kNameX, y, color);
+        if (entry.score > 0) drawText(std::to_string(entry.score), kScoreX, y, color, Align::Right);
+    }
+    const int y = kTop + kRowHeight * (Record::kSize + 1) + 10;
+    if (newRow) {
+        drawText(string("record_your_name") + " " + name + "_", kWidth / 2, y, kYellow);
+        drawText(string("record_done"), kWidth / 2, y + kRowHeight, kGray);
+    } else {
+        drawText(string("continue"), kWidth / 2, y + kRowHeight, kGray);
+    }
+}
+
+TTF_Font* View::fontFor(const std::string& text) {
+    if (!chineseFont_) return font_.get();
+    char* ucs4 = SDL_iconv_string("UCS-4LE", "UTF-8", text.c_str(), text.size() + 1);
+    bool covered = true;
+    if (ucs4)
+        for (auto* c = reinterpret_cast<const Uint32*>(ucs4); *c; ++c)
+            covered &= *c < ' ' || TTF_GlyphIsProvided32(font_.get(), *c) != 0;
+    SDL_free(ucs4);
+    return covered ? font_.get() : chineseFont_.get();
+}
+
+void View::drawText(const std::string& text, int x, int y, SDL_Color color, Align align) {
+    if (text.empty()) return;
     // A wrap length of 0 breaks only at line breaks.
-    const auto surface = own(TTF_RenderUTF8_Blended_Wrapped(font_.get(), text.c_str(), color, 0), "text");
+    const auto surface = own(TTF_RenderUTF8_Blended_Wrapped(fontFor(text), text.c_str(), color, 0), "text");
     const auto texture = own(SDL_CreateTextureFromSurface(renderer_, surface.get()), "text");
-    copyWhole(texture.get(), centerX - surface->w / 2, y);
+    copyWhole(texture.get(), align == Align::Right ? x - surface->w : x - surface->w / 2, y);
 }
 
 }  // namespace kawai

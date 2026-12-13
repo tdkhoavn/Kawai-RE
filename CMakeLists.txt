@@ -12,6 +12,7 @@ include(CTest)
 add_library(kawai_core STATIC
     src/core/board.cpp
     src/core/game.cpp
+    src/core/record.cpp
     src/core/vb_random.cpp)
 target_include_directories(kawai_core PUBLIC src)
 target_compile_options(kawai_core PRIVATE -Wall -Wextra)
@@ -58,7 +59,7 @@ FetchContent_MakeAvailable(SDL2 SDL2_image SDL2_mixer SDL2_ttf)
 
 # --- The game ---
 
-add_library(kawai_view STATIC src/app/settings.cpp src/app/view.cpp)
+add_library(kawai_view STATIC src/app/name_field.cpp src/app/settings.cpp src/app/view.cpp)
 target_compile_options(kawai_view PRIVATE -Wall -Wextra)
 target_link_libraries(kawai_view PUBLIC
     kawai_core
@@ -67,7 +68,7 @@ target_link_libraries(kawai_view PUBLIC
     SDL2_ttf::SDL2_ttf-static
     SDL2::SDL2-static)
 
-add_executable(kawai WIN32 src/app/main.cpp src/app/audio.cpp)
+add_executable(kawai WIN32 src/app/main.cpp src/app/audio.cpp src/app/record_file.cpp)
 target_compile_options(kawai PRIVATE -Wall -Wextra)
 target_link_libraries(kawai PRIVATE SDL2::SDL2main kawai_view)
 target_link_options(kawai PRIVATE -static)
@@ -84,7 +85,9 @@ if(BUILD_TESTING)
         tests/main.cpp
         tests/board_test.cpp
         tests/game_test.cpp
+        tests/record_test.cpp
         tests/settings_test.cpp
+        src/app/name_field.cpp
         src/app/settings.cpp)
     target_include_directories(kawai_tests PRIVATE ${doctest_SOURCE_DIR})
     target_compile_definitions(kawai_tests PRIVATE KAWAI_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
