@@ -112,9 +112,10 @@ void View::drawGame(const Game& game, std::optional<Point> hover) {
 }
 
 void View::drawStatus(const Game& game) {
-    if (game.lives() > 0) {
+    const auto [score, lives] = game.status();
+    if (lives > 0) {
         copy(data_.get(), {0, 25, 20, 30}, 15, 10);
-        drawNumber(game.lives(), 40, 10);
+        drawNumber(lives, 40, 10);
     }
     const SDL_Rect frame{232, 6, 304, 19};
     setColor(renderer_, kYellow);
@@ -123,7 +124,7 @@ void View::drawStatus(const Game& game) {
     const double left = static_cast<double>(game.remainingSeconds()) / Game::kTimeLimitSeconds;
     const int width = std::max(0, static_cast<int>(std::nearbyint(left * 300)));
     copy(data_.get(), {20, 25, width, 15}, 234, 8);
-    drawNumber(game.score(), 683, 10);
+    drawNumber(score, 683, 10);
 }
 
 void View::drawNumber(int value, int x, int y) {
@@ -201,10 +202,10 @@ void View::drawRecord(const Record& record, std::optional<int> newRow, const std
     for (int row = 0; row < Record::kSize; ++row) {
         const auto& entry = record.entries()[row];
         const int y = kTop + kRowHeight * (row + 1);
-        const SDL_Color color = row == newRow ? kYellow : kWhite;
-        drawText(std::to_string(row + 1), kRankX, y, color);
-        drawText(row == newRow ? name : entry.name, kNameX, y, color);
-        if (entry.score > 0) drawText(std::to_string(entry.score), kScoreX, y, color, Align::Right);
+        drawText(std::to_string(row + 1), kRankX, y, kWhite);
+        if (row == newRow) drawText(name, kNameX, y, kYellow);
+        else drawText(entry.name, kNameX, y, kWhite);
+        if (entry.score > 0) drawText(std::to_string(entry.score), kScoreX, y, kWhite, Align::Right);
     }
     const int y = kTop + kRowHeight * (Record::kSize + 1) + 10;
     if (newRow) {

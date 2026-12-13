@@ -1,6 +1,8 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <sstream>
 
 #include "core/game.h"
 
@@ -136,6 +138,7 @@ TEST_CASE("time up ends the game and rewards lives") {
     CHECK(game.ending() == Ending::TimeUp);
     CHECK(game.bonus() == 500);
     CHECK(game.score() == 500);
+    CHECK(game.status().score == 0);
 }
 
 TEST_CASE("clearing a Stage rewards time and starts the next one") {
@@ -148,6 +151,8 @@ TEST_CASE("clearing a Stage rewards time and starts the next one") {
     CHECK(usedLives >= 0);
     CHECK(game.score() == 72 * 20 + game.bonus());
     CHECK(game.bonus() < 500);
+    CHECK(game.status().score == 72 * 20);  // not redrawn behind the message
+    CHECK(game.status().lives == game.lives() - 1);
     const int color = game.faceColor();
     game.proceed();
     CHECK(game.phase() == Phase::Playing);
@@ -213,4 +218,61 @@ TEST_CASE("running out of moves costs a life and reshuffles") {
         return;
     }
     FAIL("no seed got stuck");
+}
+
+// First Boards of two games of the Original, read from screenshots taken on
+// Windows 7. docs/comparison.md tells how the seeds were found.
+TEST_CASE("the Original deals the same Boards") {
+    struct Observed {
+        std::uint32_t seed;
+        int previousFaceColor;
+        int faceColor;
+        const char* kinds;
+    };
+    const Observed games[] = {
+        {3967232, 0, 3,
+             "12 1 5 20 32 31 3 34 20 29 17 27 0 1 3 2 "
+             "30 26 7 12 5 17 34 8 12 0 9 24 2 27 18 28 "
+             "10 22 31 15 25 30 32 18 33 16 13 22 32 27 18 25 "
+             "0 21 3 23 14 20 11 35 23 33 10 12 28 8 10 17 "
+             "9 9 8 16 23 0 34 34 15 13 21 35 18 6 24 4 "
+             "19 20 1 2 26 1 4 11 31 22 17 4 5 5 19 16 "
+             "13 11 7 7 29 3 35 9 6 8 6 24 35 2 22 4 "
+             "23 19 24 21 33 14 19 29 29 30 31 16 10 30 27 14 "
+             "7 14 32 13 11 28 15 15 25 6 28 26 33 26 25 21 "},
+        {13876224, 0, 2,
+             "33 1 28 27 7 9 32 34 15 34 0 2 4 34 31 19 "
+             "3 7 22 34 33 17 15 26 14 19 24 30 20 7 23 23 "
+             "3 9 9 27 2 4 20 9 16 26 13 17 26 11 1 6 "
+             "23 25 3 28 29 18 12 25 21 35 20 4 32 21 14 15 "
+             "24 32 26 16 32 6 22 31 5 35 5 13 14 0 27 10 "
+             "5 22 6 24 20 25 10 16 11 8 7 17 17 31 30 23 "
+             "10 22 29 21 31 29 19 27 13 11 5 28 8 35 12 33 "
+             "16 30 12 10 11 2 19 0 8 6 18 21 25 28 33 3 "
+             "18 35 8 18 24 29 2 0 15 30 1 4 13 12 14 1 "},
+        // The next game in the same run: Rnd goes on, and the colour is kept.
+        {7045353, 5, 0,
+             "8 31 1 28 32 7 19 11 25 32 16 26 19 28 10 33 "
+             "26 9 16 35 34 20 31 10 5 26 34 2 9 35 19 34 "
+             "9 22 21 1 22 29 8 15 20 23 6 11 17 11 8 2 "
+             "27 14 33 17 19 13 7 32 24 24 21 26 21 25 27 32 "
+             "30 15 24 35 27 31 12 2 14 5 22 3 25 30 18 13 "
+             "16 4 6 20 17 2 22 29 23 12 7 9 5 17 28 10 "
+             "29 8 0 29 4 27 25 15 13 34 1 13 18 4 1 7 "
+             "35 11 0 12 0 18 15 6 28 30 10 33 12 6 14 5 "
+             "4 23 30 23 21 20 0 31 16 24 18 33 3 3 3 14 "},
+    };
+    for (const Observed& observed : games) {
+        CAPTURE(observed.seed);
+        VbRandom random(observed.seed);
+        const Game game(random, observed.previousFaceColor);
+        CHECK(game.faceColor() == observed.faceColor);
+        std::istringstream in(observed.kinds);
+        for (int y = 1; y <= 9; ++y)
+            for (int x = 1; x <= 16; ++x) {
+                int kind = -1;
+                in >> kind;
+                CHECK(game.board().at({x, y})->kind == kind);
+            }
+    }
 }

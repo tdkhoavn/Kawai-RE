@@ -81,6 +81,7 @@ void Game::finishTick(Outcome outcome) {
         !(fixes_.clearBeatsTimeUp && outcome == Outcome::Cleared))
         outcome = Outcome::TimeUp;
 
+    beforeMessage_ = {score_, lives_};
     switch (outcome) {
         case Outcome::None: break;
         case Outcome::Cleared:
@@ -124,6 +125,11 @@ void Game::noMoves() {
     }
     --lives_;
     shuffleUntilPlayable();
+}
+
+Game::Status Game::status() const {
+    const bool message = phase_ == Phase::StageCleared || phase_ == Phase::GameOver;
+    return message ? beforeMessage_ : Status{score_, lives_};
 }
 
 void Game::end(Ending ending) {

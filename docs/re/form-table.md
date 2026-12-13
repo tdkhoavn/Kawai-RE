@@ -36,7 +36,7 @@ File mở ở chế độ Binary, gồm 10 dòng liền nhau, mỗi dòng 12 byt
 | 0 | 8 | Tên đã mã hóa, theo code page của Windows, thêm dấu cách cho đủ 8 byte |
 | 8 | 4 | Điểm, kiểu Single. 0 là dòng trống |
 
-Trong bộ nhớ tên là `String * 8`, dài 16 byte. Runtime đổi nó bằng `WideCharToMultiByte` với bộ đệm đúng 8 byte (`0x7419E9F2` trong `MSVBVM50.DLL` của máy phân tích), nên trên đĩa chỉ còn 8 byte. Một file thật, ghi bởi Original trên Windows 11, dài đúng 120 byte và có 10 dòng trống theo bố cục này. Chưa có file thật nào có tên để đối chiếu phần mã hóa.
+Trong bộ nhớ tên là `String * 8`, dài 16 byte. Runtime đổi nó bằng `WideCharToMultiByte` với bộ đệm đúng 8 byte (`0x7419E9F2` trong `MSVBVM50.DLL` của máy phân tích), nên trên đĩa chỉ còn 8 byte. Một file thật, ghi bởi Original trên Windows 11, dài đúng 120 byte và có 10 dòng trống theo bố cục này. Một file thật trên Windows 7 có các tên `Player` và `Player1` giải mã đúng theo cách dưới đây.
 
 ```vb
 Function EncodeName(s)                          ' 0x4B3570
@@ -63,7 +63,7 @@ Sub AddResult()                                 ' 0x4B3E90
             newRow = i - 1
         End If
     Next
-    ' Hiện bảng. Dòng newRow màu vàng, các dòng khác màu trắng. Điểm 0 thì để trống.
+    ' Hiện bảng. Tên ở dòng newRow màu vàng, mọi ô khác màu trắng. Điểm 0 thì để trống.
     ghi file, mã hóa tên
 End Sub
 ```

@@ -1,6 +1,6 @@
 # Record
 
-Nguồn: [docs/re/form-table.md](../re/form-table.md). Mới đọc từ mã máy, chưa so với Original đang chạy.
+Nguồn: [docs/re/form-table.md](../re/form-table.md). Đã so với Original chạy trên Windows 7, xem [docs/comparison.md](../comparison.md).
 
 - Record giữ 10 kết quả, xếp theo điểm giảm dần.
 - Một kết quả được vào Record khi điểm **lớn hơn** điểm hạng 10. Dòng trống có điểm 0, nên ván 0 điểm không bao giờ được vào.
@@ -9,7 +9,7 @@ Nguồn: [docs/re/form-table.md](../re/form-table.md). Mới đọc từ mã má
 
 ## Nhập tên
 
-- Sau thông báo kết thúc ván, bảng Record hiện ra với dòng mới màu vàng. Ô tên điền sẵn tên dùng gần nhất, ban đầu là `Player`. Tên này được nhớ đến khi thoát game.
+- Sau thông báo kết thúc ván, bảng Record hiện ra, tên ở dòng mới màu vàng. Ô tên điền sẵn tên dùng gần nhất, ban đầu là `Player`. Tên này được nhớ đến khi thoát game.
 - Kết quả được lưu ngay với tên điền sẵn, rồi được đổi tên khi người chơi gõ xong. Đóng bảng bằng cách nào thì kết quả cũng được giữ.
 - Tên có thể để trống.
 

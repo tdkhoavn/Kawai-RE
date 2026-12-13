@@ -48,6 +48,12 @@ public:
     int stage() const { return stage_; }  // 0-based
     int score() const { return score_; }
     int lives() const { return lives_; }
+    // What the status bar shows. While a message is up this is still the state
+    // before its bonus, because the Original does not redraw behind it.
+    struct Status {
+        int score = 0, lives = 0;
+    };
+    Status status() const;
     int remainingTiles() const { return remaining_; }
     int remainingSeconds() const;
     int faceColor() const { return faceColor_; }
@@ -88,6 +94,7 @@ private:
     int linkMs_ = 0;
     int faceColor_;
     int bonus_ = 0;
+    Status beforeMessage_;
     std::optional<Point> first_, second_;
     Link link_;
     std::optional<Ending> ending_;
