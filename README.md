@@ -77,6 +77,8 @@ Chạy test, trong đó `KAWAI_EXE` là đường dẫn tới file gốc. Nếu 
 KAWAI_EXE=<D4s.exe> .venv/Scripts/python -m pytest tools
 ```
 
+GitHub Actions build game và chạy cả hai bộ test cho mỗi PR, nhưng không có file gốc nên luôn bỏ qua các test đó. Hãy tự chạy chúng khi sửa công cụ.
+
 Tạo lại dữ liệu chuẩn cho test C++ bằng cách chạy code của Original trên máy ảo CPU, mất khoảng 3 phút:
 
 ```sh
