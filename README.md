@@ -84,3 +84,9 @@ Tạo lại dữ liệu chuẩn cho test C++ bằng cách chạy code của Orig
 - [docs/adr/](docs/adr/): các quyết định và lý do
 - [docs/re/](docs/re/): ghi chú về cấu trúc bên trong của Original
 - [docs/spec/](docs/spec/): đặc tả hành vi mà Rewrite tuân theo
+
+## Giấy phép
+
+Mã nguồn, tài liệu và bộ hình, âm thanh thay thế trong repo dùng [giấy phép MIT](LICENSE). Font Noto Sans dùng [giấy phép OFL](assets/fonts/OFL.txt).
+
+Giấy phép này không áp dụng cho game gốc KAWAI連連看2 và tài nguyên của nó. Chúng thuộc về chủ sở hữu tương ứng và không có trong repo.
