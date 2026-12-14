@@ -59,7 +59,7 @@ FetchContent_MakeAvailable(SDL2 SDL2_image SDL2_mixer SDL2_ttf)
 
 # --- The game ---
 
-add_library(kawai_view STATIC src/app/name_field.cpp src/app/settings.cpp src/app/view.cpp)
+add_library(kawai_view STATIC src/app/name_field.cpp src/app/screen.cpp src/app/settings.cpp src/app/view.cpp)
 target_compile_options(kawai_view PRIVATE -Wall -Wextra)
 target_link_libraries(kawai_view PUBLIC
     kawai_core

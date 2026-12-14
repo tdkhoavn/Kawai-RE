@@ -16,11 +16,14 @@ Máy thử: Windows 7 Enterprise SP1 64-bit, code page 1258. Các mục được
 | A10 | Hết giờ được 500 điểm. Đã thử với 8 cặp (tổng 660) và 0 cặp (tổng 500) |
 | A17 | Hai kết quả cùng 500 điểm: kết quả mới đứng dưới |
 | B1, B2 | Rewrite chạy được, lấy đúng Record của Original, đúng thứ tự |
-| B3 | Board của cùng trạng thái `Rnd` giống ảnh A2: đúng vị trí từng điểm ảnh, màu chỉ lệch do giải nén JPEG. Chưa so cảnh rê chuột và chọn Tile |
+| B3 | Board của cùng trạng thái `Rnd` giống ảnh A2: đúng vị trí từng điểm ảnh, màu chỉ lệch do giải nén JPEG. Rê, chọn, bỏ chọn, ghép Tile và Link hoạt động đúng |
+| B6, B7 | Bấm trúng Tile khi toàn màn hình và khi phóng to. Hình phóng vừa khung, không méo |
+| B8, B9 | Tên `Nguyễn` hiện, xóa từng chữ, lưu và mở lại đều đúng dấu. Chữ được gửi bằng script. Gõ `Khoa Trần` bằng UniKey thì ra `Khoa Tần`, vì tên vượt giới hạn 8 ký tự cũ; đã sửa, và gõ lại bằng UniKey thì đúng |
+| B4, B5 | Âm thanh và nhạc đạt yêu cầu khi nghe trực tiếp |
 
 Đã sửa theo kết quả: trong bảng Record chỉ tên của dòng mới có màu vàng, không phải cả dòng; điểm và số lượt phía sau thông báo giữ giá trị cũ.
 
-Chưa kiểm tra: âm thanh và nhạc (A23–A25, B4, B5), cảnh phá đảo, và B6–B9.
+Chưa kiểm tra: cảnh phá đảo.
 
 ## Chuẩn bị
 

@@ -95,14 +95,36 @@ TEST_CASE("other files are not taken for the Original's") {
 }
 
 TEST_CASE("a name is limited in characters, not bytes") {
-    NameField field("Nguyễn");
-    field.append("\tẠnh");
-    CHECK(field.text() == "NguyễnẠn");
-    field.eraseLast();
-    field.eraseLast();
-    field.eraseLast();
-    field.eraseLast();
+    NameField field("Nguyễn Thị");
+    field.append("\tÁnh Tuyết");
+    CHECK(field.text() == "Nguyễn ThịÁnh Tu");
+    field.finish();
+    for (int i = 0; i < 12; ++i) field.eraseLast();
     CHECK(field.text() == "Nguy");
     for (int i = 0; i < 9; ++i) field.eraseLast();
     CHECK(field.text().empty());
+}
+
+TEST_CASE("an input method can add a mark at the limit of a name") {
+    // What UniKey sends for "Traanf": letters, then erasing and retyping.
+    const auto type = [](NameField& field) {
+        for (const char* letter : {"T", "r", "a"}) field.append(letter);
+        field.eraseLast();
+        field.append("â");
+        field.append("n");
+        field.eraseLast();
+        field.eraseLast();
+        field.append("ần");
+    };
+    NameField name("Khoa ");
+    type(name);
+    CHECK(name.text() == "Khoa Trần");
+
+    const std::string full = "0123456789abcdefTrần";
+    for (int before = 11; before <= 16; ++before) {
+        CAPTURE(before);
+        NameField field(full.substr(0, before));
+        type(field);
+        CHECK(field.text() == NameField(full.substr(0, before) + "Trần").text());
+    }
 }

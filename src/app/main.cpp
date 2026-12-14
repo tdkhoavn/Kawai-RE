@@ -9,6 +9,7 @@
 #include "app/audio.h"
 #include "app/name_field.h"
 #include "app/record_file.h"
+#include "app/screen.h"
 #include "app/sdl.h"
 #include "app/settings.h"
 #include "app/view.h"
@@ -75,9 +76,9 @@ VbRandom createRandom(const Settings& settings) {
 
 class App {
 public:
-    App(SDL_Window* window, SDL_Renderer* renderer, View& view, Audio& audio, const Settings& settings,
+    App(SDL_Window* window, Screen& screen, View& view, Audio& audio, const Settings& settings,
         const std::string& folder)
-        : window_(window), renderer_(renderer), view_(view), audio_(audio), fixes_(settings.fixes),
+        : window_(window), screen_(screen), view_(view), audio_(audio), fixes_(settings.fixes),
           random_(createRandom(settings)), folder_(folder), record_(loadRecord(folder)) {}
 
     void run() {
@@ -102,10 +103,11 @@ public:
 
 private:
     void draw() {
+        screen_.begin();
         if (showRecord_) view_.drawRecord(record_, newRow_, name_.text());
         else if (game_) view_.drawGame(*game_, hover_);
         else view_.drawTitle();
-        SDL_RenderPresent(renderer_);
+        screen_.present();
     }
 
     void handle(const SDL_Event& event) {
@@ -194,6 +196,7 @@ private:
 
     void closeRecord() {
         if (newRow_) {
+            name_.finish();
             record_.rename(*newRow_, name_.text());
             saveRecord(folder_, record_);
             newRow_.reset();
@@ -213,7 +216,7 @@ private:
     }
 
     SDL_Window* window_;
-    SDL_Renderer* renderer_;
+    Screen& screen_;
     View& view_;
     Audio& audio_;
     QuirkFixes fixes_;
@@ -241,15 +244,14 @@ void run(int argc, char** argv) {
                             "window");
     SDL_SetWindowMinimumSize(window.get(), View::kWidth, View::kHeight);
     const auto renderer = own(SDL_CreateRenderer(window.get(), -1, 0), "renderer");
-    SDL_RenderSetLogicalSize(renderer.get(), View::kWidth, View::kHeight);
-    SDL_RenderSetIntegerScale(renderer.get(), SDL_TRUE);
+    Screen screen(renderer.get(), View::kWidth, View::kHeight);
 
     SDL_StopTextInput();  // only wanted while a name is typed
 
     View view(renderer.get(), settings.assets, base + "assets/fonts/NotoSans-Bold.ttf",
               parseKeyValues(readFile(base + "assets/lang/vi.ini")));
     Audio audio(settings.assets, settings.sound, settings.music);
-    App(window.get(), renderer.get(), view, audio, settings, base).run();
+    App(window.get(), screen, view, audio, settings, base).run();
 }
 
 }  // namespace

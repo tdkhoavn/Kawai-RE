@@ -34,7 +34,7 @@ void run(const std::string& assets, const std::string& out) {
     record.insert("小明", 6080);
     view.drawRecord(record, std::nullopt, "");
     save("record");
-    view.drawRecord(record, record.insert("Player", 2500), "Nguyễn");
+    view.drawRecord(record, record.insert("Player", 2500), "Khoa Trần Nguyễn");
     save("record_name");
 
     VbRandom random(444440);  // clears every Stage when played with playPair()

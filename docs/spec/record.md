@@ -15,7 +15,7 @@ Nguồn: [docs/re/form-table.md](../re/form-table.md). Đã so với Original ch
 
 ## Khác biệt có chủ ý của Rewrite
 
-- Tên dài tối đa 8 ký tự. Original giới hạn 8 byte, tức 4 chữ Hán, và không gõ được đủ dấu tiếng Việt.
+- Tên dài tối đa 16 ký tự, đủ dấu tiếng Việt. Original giới hạn 8 byte, tức 4 chữ Hán, và không gõ được đủ dấu tiếng Việt.
 - Record nằm trong `record.txt` cạnh file exe, mã UTF-8, mỗi dòng là `điểm<tab>tên`. Nếu file này hỏng, game báo lỗi và không ghi đè.
 - Khi chưa có `record.txt`, game tìm `d4s.hst` ở cạnh file exe, trong `%LOCALAPPDATA%\VirtualStore\Windows`, rồi trong thư mục Windows. File đọc được đầu tiên được chép sang `record.txt` nếu có kết quả. Game không bao giờ sửa `d4s.hst`. Tên được đọc theo code page của Windows đang chạy, giống Original.
 - Khi chỉ xem Record thì không có ô tên. Trong Original, ô này vẫn sửa được và đổi tên điền sẵn cho lần sau.
