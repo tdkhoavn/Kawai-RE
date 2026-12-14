@@ -13,6 +13,7 @@ Máy thử: Windows 7 Enterprise SP1 64-bit, code page 1258. Các mục được
 | A1–A7, A9–A12, A14, A17, A18 | Đúng đặc tả |
 | A2 | Bốn ván, mỗi ván khớp 144/144 Tile và màu mặt Tile. Hai ván đầu tìm được trạng thái `Rnd` duy nhất trong 65.536 trạng thái. Hai ván sau nối tiếp đúng dãy `Rnd` của ván trước |
 | A19–A22 | Chơi trọn một ván đến khi hết nước đi ở Stage 7. Mọi Board chụp được đều khớp dự đoán. Điểm cuối 12533 đúng như dự đoán |
+| Phá đảo | Thắng cả 7 Stage, mọi Board chụp được đều khớp dự đoán. Tổng 14230 = 504 cặp × 20 + thời gian 3800 + 7 lượt × 50. Thông báo chỉ ghi 544, là phần thời gian của Stage cuối, đúng như Q2. Rewrite phát lại cùng ván cho cùng số điểm và cùng cảnh |
 | A10 | Hết giờ được 500 điểm. Đã thử với 8 cặp (tổng 660) và 0 cặp (tổng 500) |
 | A17 | Hai kết quả cùng 500 điểm: kết quả mới đứng dưới |
 | B1, B2 | Rewrite chạy được, lấy đúng Record của Original, đúng thứ tự |
@@ -23,7 +24,7 @@ Máy thử: Windows 7 Enterprise SP1 64-bit, code page 1258. Các mục được
 
 Đã sửa theo kết quả: trong bảng Record chỉ tên của dòng mới có màu vàng, không phải cả dòng; điểm và số lượt phía sau thông báo giữ giá trị cũ.
 
-Chưa kiểm tra: cảnh phá đảo.
+Q1 (hết giờ đúng lúc ghép cặp cuối) chưa được thử trên Original đang chạy.
 
 ## Chuẩn bị
 

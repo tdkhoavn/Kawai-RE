@@ -10,7 +10,7 @@ Repo này **không chứa** file exe gốc hay tài nguyên của game. Bạn ph
 - [x] Luật của cả 7 Stage: dịch ngược, đặc tả, lõi C++ có test đối chiếu với code gốc
 - [x] Giao diện SDL2: chơi được từ đầu đến cuối
 - [x] Record, gồm cả nhập tên và lấy lại Record của bản gốc
-- [ ] So sánh với Original trên Windows 7, theo [danh sách này](docs/comparison.md)
+- [x] So sánh với Original trên Windows 7: [kết quả](docs/comparison.md)
 
 ## Build và chơi
 
