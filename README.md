@@ -23,6 +23,14 @@ ctest --preset mingw64
 build/kawai.exe
 ```
 
+Ở màn hình tiêu đề, dùng phím mũi tên hoặc chuột để chọn chế độ:
+
+- **Cổ điển**: đúng luật của bản gốc, mỗi Stage 10 phút. Chỉ chế độ này được tính kỷ lục.
+- **Tự chọn thời gian**: đặt 1–60 phút cho mỗi Stage.
+- **Không giới hạn thời gian**: chỉ thua khi hết nước đi và hết lượt xếp lại.
+
+Chi tiết: [docs/spec/mode.md](docs/spec/mode.md).
+
 Game dùng bộ hình thay thế trong `assets/placeholder`. Để dùng hình gốc, tách tài nguyên vào thư mục `original` cạnh file exe:
 
 ```sh
@@ -37,6 +45,8 @@ File `kawai.ini` cạnh file exe là tùy chọn, mỗi dòng có dạng `khóa 
 |---|---|---|
 | `assets` | tự chọn | Thư mục tài nguyên |
 | `seed` | theo giờ | Trạng thái đầu của `Rnd`, 0–16777215. Cùng seed thì cùng các Board |
+| `mode` | `classic` | Chế độ được chọn sẵn khi mở game: `classic`, `customTime` hoặc `untimed` |
+| `minutes` | `10` | Số phút mỗi Stage của `customTime`, 1–60 |
 | `sound`, `music` | `true` | Bật âm thanh, nhạc |
 | `clearBeatsTimeUp`, `fullBonusInMessage` | `false` | Sửa các [Quirk](docs/spec/gameplay.md#quirk) |
 

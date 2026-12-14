@@ -13,6 +13,7 @@ Nguồn: mục "Vẽ" và bảng biến trong [docs/re/form-main.md](../re/form-
 
 ## Khác biệt có chủ ý của Rewrite
 
+- Màn hình tiêu đề có thêm dòng chọn Mode, và Untimed không có thanh thời gian. Xem [mode.md](mode.md).
 - Chữ dùng tiếng Việt. Thông báo hiện trong game thay cho hộp thoại của Windows.
 - Cửa sổ đổi được cỡ, và F11 bật toàn màn hình. Hình được phóng to vừa khung, giữ đúng tỉ lệ.
 - Không có menu. Phím và dòng hướng dẫn ở màn hình tiêu đề thay cho nó.

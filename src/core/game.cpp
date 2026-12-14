@@ -10,8 +10,8 @@ constexpr int kLifeScore = 50;
 constexpr int kFaceColors = 6;
 }  // namespace
 
-Game::Game(VbRandom& random, int faceColor, QuirkFixes fixes)
-    : random_(random), fixes_(fixes), faceColor_(faceColor) {
+Game::Game(VbRandom& random, int faceColor, QuirkFixes fixes, std::optional<int> timeLimitSeconds)
+    : random_(random), fixes_(fixes), timeLimit_(timeLimitSeconds), faceColor_(faceColor) {
     setupStage();
 }
 
@@ -31,7 +31,7 @@ void Game::shuffleUntilPlayable() {
     while (!board_.findMove());
 }
 
-int Game::remainingSeconds() const { return kTimeLimitSeconds - elapsedMs_ / 1000; }
+int Game::remainingSeconds() const { return timeLimit_ ? *timeLimit_ - elapsedMs_ / 1000 : 0; }
 
 void Game::tick(int elapsedMs) {
     if (phase_ == Phase::Linking) {
@@ -44,7 +44,9 @@ void Game::tick(int elapsedMs) {
         return;
     }
     if (phase_ != Phase::Playing) return;
-    elapsedMs_ += elapsedMs + std::exchange(linkMs_, 0);
+    const int linkMs = std::exchange(linkMs_, 0);
+    // Without a limit the clock stands still, so that it cannot overflow.
+    if (timeLimit_) elapsedMs_ += elapsedMs + linkMs;
     const Outcome outcome = resolveSelection();
     if (phase_ == Phase::Playing) finishTick(outcome);
 }
@@ -77,7 +79,7 @@ Game::Outcome Game::removePair() {
 
 void Game::finishTick(Outcome outcome) {
     // Quirk 1: running out of time overrides clearing the Stage.
-    if (elapsedMs_ >= kTimeLimitSeconds * 1000 &&
+    if (timeLimit_ && elapsedMs_ >= *timeLimit_ * 1000 &&
         !(fixes_.clearBeatsTimeUp && outcome == Outcome::Cleared))
         outcome = Outcome::TimeUp;
 
@@ -112,8 +114,9 @@ void Game::stageCleared() {
     }
     const int livesBonus = lives_ * kLifeScore;
     score_ += livesBonus;
-    // Quirk 2: the message leaves the bonus for lives out.
-    if (fixes_.fullBonusInMessage) bonus_ += livesBonus;
+    // Quirk 2: the message leaves the bonus for lives out. Without a time
+    // limit that is the only bonus, so it is always shown.
+    if (fixes_.fullBonusInMessage || !timeLimit_) bonus_ += livesBonus;
     end(Ending::AllCleared);
 }
 

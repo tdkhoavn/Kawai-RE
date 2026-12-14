@@ -30,11 +30,13 @@ enum class Ending { AllCleared, NoMoves, TimeUp };
 // nothing here draws or plays anything. Rules: docs/spec/gameplay.md
 class Game {
 public:
-    static constexpr int kTimeLimitSeconds = 600;
+    static constexpr int kClassicTimeLimitSeconds = 600;
     static constexpr int kLinkMs = 200;
 
-    // `faceColor` is the colour of the previous game, or 0.
-    explicit Game(VbRandom& random, int faceColor = 0, QuirkFixes fixes = {});
+    // `faceColor` is the colour of the previous game, or 0. `timeLimitSeconds`
+    // is for each Stage; without it time never runs out and gives no bonus.
+    explicit Game(VbRandom& random, int faceColor = 0, QuirkFixes fixes = {},
+                  std::optional<int> timeLimitSeconds = kClassicTimeLimitSeconds);
 
     // Advance the clock. The Original does this about every 30 ms.
     void tick(int elapsedMs);
@@ -55,7 +57,8 @@ public:
     };
     Status status() const;
     int remainingTiles() const { return remaining_; }
-    int remainingSeconds() const;
+    std::optional<int> timeLimitSeconds() const { return timeLimit_; }
+    int remainingSeconds() const;  // 0 without a time limit
     int faceColor() const { return faceColor_; }
     std::optional<Point> first() const { return first_; }
     std::optional<Point> second() const { return second_; }
@@ -84,6 +87,7 @@ private:
 
     VbRandom& random_;
     QuirkFixes fixes_;
+    std::optional<int> timeLimit_;  // seconds
     Board board_;
     Phase phase_ = Phase::Playing;
     int stage_ = 0;

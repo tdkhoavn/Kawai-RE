@@ -26,8 +26,12 @@ void run(const std::string& assets, const std::string& out) {
         if (IMG_SavePNG(surface.get(), path.c_str()) != 0) throw std::runtime_error(path + ": " + SDL_GetError());
     };
 
-    view.drawTitle();
-    save("title");
+    ModeChoice choice;
+    for (const char* name : {"title", "title_custom_time", "title_untimed"}) {
+        view.drawTitle(choice);
+        save(name);
+        choice.cycleMode(1);
+    }
 
     Record record;
     for (int i = 1; i <= 7; ++i) record.insert("Player", i * 620);
@@ -79,6 +83,25 @@ void run(const std::string& assets, const std::string& out) {
     }
     view.drawGame(game, std::nullopt);
     save("all_cleared");
+
+    VbRandom sameRandom(444440);
+    Game untimed(sameRandom, 0, {}, std::nullopt);
+    while (untimed.phase() != Phase::GameOver) {
+        while (untimed.phase() == Phase::Playing) {
+            const auto move = *untimed.board().findMove();
+            untimed.click(move.first);
+            untimed.click(move.second);
+            untimed.tick(0);
+            untimed.tick(Game::kLinkMs);
+        }
+        if (untimed.stage() == 1) {
+            view.drawGame(untimed, std::nullopt);
+            save("stage_cleared_untimed");
+        }
+        untimed.proceed();
+    }
+    view.drawGame(untimed, std::nullopt);
+    save("all_cleared_untimed");
 }
 
 }  // namespace

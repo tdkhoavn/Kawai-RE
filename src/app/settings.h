@@ -6,6 +6,7 @@
 #include <string>
 
 #include "core/game.h"
+#include "core/mode.h"
 
 namespace kawai {
 
@@ -19,6 +20,7 @@ struct Settings {
     bool sound = true;
     bool music = true;
     QuirkFixes fixes;
+    ModeChoice mode;  // selected when the game opens
 };
 
 // Throws std::runtime_error on an unknown key or a bad value.
