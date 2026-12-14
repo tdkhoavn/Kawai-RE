@@ -19,10 +19,21 @@ TEST_CASE("settings are read from key = value lines") {
     CHECK_FALSE(s.fixes.fullBonusInMessage);
 }
 
+TEST_CASE("the Mode can be chosen in the settings") {
+    Settings s;
+    CHECK(s.mode.mode == Mode::Classic);
+    applySettings({{"mode", "customTime"}, {"minutes", "25"}}, s);
+    CHECK(s.mode.mode == Mode::CustomTime);
+    CHECK(s.mode.minutes == 25);
+    applySettings({{"mode", "untimed"}}, s);
+    CHECK(s.mode.mode == Mode::Untimed);
+}
+
 TEST_CASE("mistakes in settings are reported") {
     Settings s;
     CHECK_THROWS_AS(parseKeyValues("no equals sign"), std::runtime_error);
-    const KeyValues bad[] = {{{"sed", "1"}}, {{"seed", "16777216"}}, {{"seed", "-1"}}, {{"seed", ""}}, {{"sound", "yes"}}};
+    const KeyValues bad[] = {{{"sed", "1"}}, {{"seed", "16777216"}}, {{"seed", "-1"}}, {{"seed", ""}}, {{"sound", "yes"}},
+                             {{"mode", "immortal"}}, {{"minutes", "0"}}, {{"minutes", "61"}}};
     for (const KeyValues& values : bad) CHECK_THROWS_AS(applySettings(values, s), std::runtime_error);
 }
 

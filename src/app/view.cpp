@@ -14,6 +14,18 @@ constexpr int kOriginX = 21, kOriginY = 6;
 constexpr int kCellWidth = 40, kCellHeight = 50;
 constexpr int kFontSize = 18;
 
+// On the title screen. The left half of a field lowers the value, the right
+// half raises it. The Mode stays in place when the minutes appear.
+constexpr SDL_Rect kModeField{(View::kWidth - 310) / 2, 445, 310, 26};
+constexpr SDL_Rect kMinutesField{kModeField.x + kModeField.w + 14, kModeField.y, 140, kModeField.h};
+
+// -1 or 1 for the half that was hit, 0 outside.
+int hitField(const SDL_Rect& field, int x, int y) {
+    const SDL_Point point{x, y};
+    if (!SDL_PointInRect(&point, &field)) return 0;
+    return x < field.x + field.w / 2 ? -1 : 1;
+}
+
 // QBColor 12, 14 and 15
 constexpr SDL_Color kRed{255, 0, 0, 255}, kYellow{255, 255, 0, 255}, kWhite{255, 255, 255, 255};
 constexpr SDL_Color kGray{170, 170, 170, 255};
@@ -82,13 +94,52 @@ void View::copyWhole(SDL_Texture* texture, int x, int y) {
     copy(texture, source, x, y);
 }
 
-void View::drawTitle() {
+bool View::clickChoice(int x, int y, ModeChoice& choice) {
+    if (const int step = hitField(kModeField, x, y)) {
+        choice.cycleMode(step);
+        return true;
+    }
+    const int step = choice.mode == Mode::CustomTime ? hitField(kMinutesField, x, y) : 0;
+    choice.addMinutes(step);
+    return step != 0;
+}
+
+void View::drawTitle(const ModeChoice& choice) {
     setColor(renderer_, {0, 0, 0, 255});
     SDL_RenderClear(renderer_);
     copyWhole(title_.get(), (kWidth - 500) / 2, (kHeight - 375) / 2 - 20);
     copy(data_.get(), {220, 0, 290, 25}, (kWidth - 290) / 2, kHeight - 30);
-    drawText(string("title_help"), kWidth / 2, 452, kWhite);
-    drawText(string("title_keys"), kWidth / 2, 482, kGray);
+    const char* mode = choice.mode == Mode::Classic      ? "mode_classic"
+                       : choice.mode == Mode::CustomTime ? "mode_custom_time"
+                                                         : "mode_untimed";
+    drawField(kModeField, string(mode), Arrow::Left, Arrow::Right);
+    if (choice.mode == Mode::CustomTime)
+        drawField(kMinutesField, string("mode_minutes", {{"minutes", choice.minutes}}), Arrow::Down, Arrow::Up);
+    drawText(string(choice.entersRecord() ? "title_help" : "title_help_no_record"), kWidth / 2, 470, kWhite);
+    drawText(string("title_keys"), kWidth / 2, 494, kGray);
+}
+
+// The arrows are also the keys that change the value.
+void View::drawField(const SDL_Rect& field, const std::string& text, Arrow less, Arrow more) {
+    constexpr int kInset = 12;
+    const int middle = field.y + field.h / 2;
+    drawArrow(less, field.x + kInset, middle);
+    drawArrow(more, field.x + field.w - kInset, middle);
+    drawText(text, field.x + field.w / 2, field.y, kYellow);
+}
+
+// A triangle centred on (x, y), drawn line by line from its tip.
+void View::drawArrow(Arrow arrow, int x, int y) {
+    constexpr int kHalf = 5;
+    setColor(renderer_, kYellow);
+    for (int i = 0; i <= 2 * kHalf; ++i) {
+        const int along = arrow == Arrow::Left || arrow == Arrow::Up ? i - kHalf : kHalf - i;
+        const int half = i / 2;
+        if (arrow == Arrow::Left || arrow == Arrow::Right)
+            SDL_RenderDrawLine(renderer_, x + along, y - half, x + along, y + half);
+        else
+            SDL_RenderDrawLine(renderer_, x - half, y + along, x + half, y + along);
+    }
 }
 
 void View::drawGame(const Game& game, std::optional<Point> hover) {
@@ -102,9 +153,10 @@ void View::drawGame(const Game& game, std::optional<Point> hover) {
 
     if (game.phase() == Phase::Linking) drawLink(game.link());
     if (game.phase() == Phase::StageCleared)
-        drawMessage(string("stage_cleared", {{"stage", game.stage() + 1}, {"bonus", game.bonus()}}));
+        drawMessage(string(game.timeLimitSeconds() ? "stage_cleared" : "stage_cleared_untimed",
+                           {{"stage", game.stage() + 1}, {"bonus", game.bonus()}}));
     if (const auto ending = game.ending()) {
-        const char* key = *ending == Ending::AllCleared ? "all_cleared"
+        const char* key = *ending == Ending::AllCleared ? (game.timeLimitSeconds() ? "all_cleared" : "all_cleared_untimed")
                           : *ending == Ending::NoMoves  ? "no_moves"
                                                         : "time_up";
         drawMessage(string(key, {{"bonus", game.bonus()}, {"score", game.score()}}));
@@ -117,13 +169,15 @@ void View::drawStatus(const Game& game) {
         copy(data_.get(), {0, 25, 20, 30}, 15, 10);
         drawNumber(lives, 40, 10);
     }
-    const SDL_Rect frame{232, 6, 304, 19};
-    setColor(renderer_, kYellow);
-    SDL_RenderDrawRect(renderer_, &frame);
-    // nearbyint rounds half to even, as VB's CLng does.
-    const double left = static_cast<double>(game.remainingSeconds()) / Game::kTimeLimitSeconds;
-    const int width = std::max(0, static_cast<int>(std::nearbyint(left * 300)));
-    copy(data_.get(), {20, 25, width, 15}, 234, 8);
+    if (const auto limit = game.timeLimitSeconds()) {
+        const SDL_Rect frame{232, 6, 304, 19};
+        setColor(renderer_, kYellow);
+        SDL_RenderDrawRect(renderer_, &frame);
+        // nearbyint rounds half to even, as VB's CLng does.
+        const double left = static_cast<double>(game.remainingSeconds()) / *limit;
+        const int width = std::max(0, static_cast<int>(std::nearbyint(left * 300)));
+        copy(data_.get(), {20, 25, width, 15}, 234, 8);
+    }
     drawNumber(score, 683, 10);
 }
 

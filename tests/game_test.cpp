@@ -184,6 +184,61 @@ TEST_CASE("seven Stages can be played to the end") {
     }
 }
 
+TEST_CASE("the time limit can be changed") {
+    VbRandom random;
+    Game game(random, 0, {}, 60);
+    CHECK(game.remainingSeconds() == 60);
+    game.tick(59'999);
+    CHECK(game.phase() == Phase::Playing);
+    CHECK(game.remainingSeconds() == 1);
+    game.tick(1);
+    CHECK(game.ending() == Ending::TimeUp);
+}
+
+TEST_CASE("every Stage starts with the changed time limit") {
+    VbRandom random;
+    Game game(random, 0, {}, 3600);
+    game.tick(1'000'000);
+    clearStage(game);
+    REQUIRE(game.phase() == Phase::StageCleared);
+    CHECK(game.bonus() > 600);  // one point per second, not scaled
+    CHECK(game.score() == 72 * 20 + game.bonus());
+    game.proceed();
+    CHECK(game.remainingSeconds() == 3600);
+}
+
+TEST_CASE("without a time limit only Pairs and lives give points") {
+    VbRandom random(444440);
+    Game game(random, 0, {}, std::nullopt);
+    for (int hour = 0; hour < 1000; ++hour) game.tick(3'600'000);
+    CHECK(game.phase() == Phase::Playing);
+    while (game.phase() != Phase::GameOver) {
+        clearStage(game);
+        if (game.phase() != Phase::StageCleared) break;
+        CHECK(game.bonus() == 0);
+        game.proceed();
+    }
+    REQUIRE(game.ending() == Ending::AllCleared);
+    CHECK(game.bonus() == game.lives() * 50);
+    CHECK(game.score() == 7 * 72 * 20 + game.bonus());
+}
+
+TEST_CASE("without a time limit the game can still be lost") {
+    for (std::uint32_t seed = 0; seed < 200; ++seed) {
+        VbRandom random(seed);
+        Game game(random, 0, {}, std::nullopt);
+        while (game.phase() != Phase::GameOver) {
+            clearStage(game);
+            game.proceed();
+        }
+        if (game.ending() == Ending::AllCleared) continue;
+        CHECK(game.ending() == Ending::NoMoves);
+        CHECK(game.lives() == 0);
+        return;
+    }
+    FAIL("no seed lost");
+}
+
 TEST_CASE("Quirk 1: time up beats clearing the last Pair") {
     for (const bool fixed : {false, true}) {
         CAPTURE(fixed);

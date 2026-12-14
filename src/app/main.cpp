@@ -78,7 +78,7 @@ class App {
 public:
     App(SDL_Window* window, Screen& screen, View& view, Audio& audio, const Settings& settings,
         const std::string& folder)
-        : window_(window), screen_(screen), view_(view), audio_(audio), fixes_(settings.fixes),
+        : window_(window), screen_(screen), view_(view), audio_(audio), fixes_(settings.fixes), choice_(settings.mode),
           random_(createRandom(settings)), folder_(folder), record_(loadRecord(folder)) {}
 
     void run() {
@@ -106,7 +106,7 @@ private:
         screen_.begin();
         if (showRecord_) view_.drawRecord(record_, newRow_, name_.text());
         else if (game_) view_.drawGame(*game_, hover_);
-        else view_.drawTitle();
+        else view_.drawTitle(choice_);
         screen_.present();
     }
 
@@ -119,6 +119,7 @@ private:
                 break;
             case SDL_KEYDOWN:
                 if (newRow_ && event.key.keysym.sym == SDLK_BACKSPACE) name_.eraseLast();
+                else if (onTitle() && changeChoice(event.key.keysym.sym)) break;
                 else if (!event.key.repeat) press(event.key.keysym);
                 break;
             case SDL_TEXTINPUT:
@@ -127,6 +128,19 @@ private:
             case SDL_MOUSEMOTION: hover_ = View::cellAt(event.motion.x, event.motion.y); break;
             case SDL_MOUSEBUTTONDOWN: click(event.button); break;
             default: break;
+        }
+    }
+
+    bool onTitle() const { return !game_ && !showRecord_; }
+
+    // Returns false for any other key. Holding a key keeps changing.
+    bool changeChoice(SDL_Keycode key) {
+        switch (key) {
+            case SDLK_LEFT: choice_.cycleMode(-1); return true;
+            case SDLK_RIGHT: choice_.cycleMode(1); return true;
+            case SDLK_DOWN: choice_.addMinutes(-1); return true;
+            case SDLK_UP: choice_.addMinutes(1); return true;
+            default: return false;
         }
     }
 
@@ -166,7 +180,8 @@ private:
         if (newRow_) return;  // a stray click must not end the typing
         const bool playing = !showRecord_ && game_ && (game_->phase() == Phase::Playing || game_->phase() == Phase::Linking);
         if (!playing) {
-            if (event.button == SDL_BUTTON_LEFT) proceed();
+            if (event.button != SDL_BUTTON_LEFT) return;
+            if (!onTitle() || !View::clickChoice(event.x, event.y, choice_)) proceed();
         } else if (event.button != SDL_BUTTON_LEFT) {
             game_->deselect();
         } else if (const auto cell = View::cellAt(event.x, event.y)) {
@@ -177,7 +192,7 @@ private:
     // Start a game, or dismiss what is on screen.
     void proceed() {
         if (showRecord_) closeRecord();
-        else if (!game_) game_.emplace(random_, faceColor_, fixes_);
+        else if (!game_) game_.emplace(random_, faceColor_, fixes_, choice_.timeLimitSeconds());
         else if (game_->phase() == Phase::GameOver) endGame();
         else game_->proceed();
     }
@@ -187,7 +202,7 @@ private:
     void endGame() {
         const int score = game_->score();
         leaveGame();
-        if (!record_.qualifies(score)) return;
+        if (!choice_.entersRecord() || !record_.qualifies(score)) return;
         newRow_ = record_.insert(name_.text(), score);
         saveRecord(folder_, record_);
         showRecord_ = true;
@@ -220,6 +235,7 @@ private:
     View& view_;
     Audio& audio_;
     QuirkFixes fixes_;
+    ModeChoice choice_;  // only changes on the title screen
     VbRandom random_;
     int faceColor_ = 0;  // carried from one game to the next
     std::string folder_;

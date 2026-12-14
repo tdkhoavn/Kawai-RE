@@ -78,7 +78,7 @@ Tile giữ nguyên thứ tự tương đối khi dồn. Viền không bao giờ 
 
 ## Thời gian và điểm
 
-- Mỗi Stage có 600 giây, tính lại từ đầu.
+- Mỗi Stage có 600 giây, tính lại từ đầu. Các [Mode](mode.md) khác Classic thay đổi giới hạn này.
 - Giây còn lại = 600 - số giây tròn đã qua. Mili giây bị bỏ, không làm tròn lên.
 
 | Sự kiện | Điểm |

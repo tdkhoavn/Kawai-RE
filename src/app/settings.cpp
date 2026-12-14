@@ -24,12 +24,20 @@ bool parseBool(const std::string& key, const std::string& value) {
     throw std::runtime_error(key + ": expected true or false, got \"" + value + "\"");
 }
 
-std::uint32_t parseSeed(const std::string& value) {
+int parseNumber(const std::string& key, const std::string& value, int min, int max) {
     const bool number = !value.empty() && value.size() <= 8 &&
                         value.find_first_not_of("0123456789") == std::string::npos;
-    if (!number || std::stoul(value) > 0xFFFFFF)
-        throw std::runtime_error("seed: expected a number from 0 to 16777215, got \"" + value + "\"");
-    return static_cast<std::uint32_t>(std::stoul(value));
+    if (!number || std::stoi(value) < min || std::stoi(value) > max)
+        throw std::runtime_error(key + ": expected a number from " + std::to_string(min) + " to " +
+                                 std::to_string(max) + ", got \"" + value + "\"");
+    return std::stoi(value);
+}
+
+Mode parseMode(const std::string& value) {
+    if (value == "classic") return Mode::Classic;
+    if (value == "customTime") return Mode::CustomTime;
+    if (value == "untimed") return Mode::Untimed;
+    throw std::runtime_error("mode: expected classic, customTime or untimed, got \"" + value + "\"");
 }
 
 }  // namespace
@@ -51,9 +59,12 @@ KeyValues parseKeyValues(const std::string& text) {
 void applySettings(const KeyValues& values, Settings& settings) {
     for (const auto& [key, value] : values) {
         if (key == "assets") settings.assets = value;
-        else if (key == "seed") settings.seed = parseSeed(value);
+        else if (key == "seed") settings.seed = static_cast<std::uint32_t>(parseNumber(key, value, 0, 0xFFFFFF));
         else if (key == "sound") settings.sound = parseBool(key, value);
         else if (key == "music") settings.music = parseBool(key, value);
+        else if (key == "mode") settings.mode.mode = parseMode(value);
+        else if (key == "minutes")
+            settings.mode.minutes = parseNumber(key, value, ModeChoice::kMinMinutes, ModeChoice::kMaxMinutes);
         else if (key == "clearBeatsTimeUp") settings.fixes.clearBeatsTimeUp = parseBool(key, value);
         else if (key == "fullBonusInMessage") settings.fixes.fullBonusInMessage = parseBool(key, value);
         else throw std::runtime_error("unknown setting: " + key);

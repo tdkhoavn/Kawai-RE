@@ -12,6 +12,7 @@ include(CTest)
 add_library(kawai_core STATIC
     src/core/board.cpp
     src/core/game.cpp
+    src/core/mode.cpp
     src/core/record.cpp
     src/core/vb_random.cpp)
 target_include_directories(kawai_core PUBLIC src)
@@ -85,6 +86,7 @@ if(BUILD_TESTING)
         tests/main.cpp
         tests/board_test.cpp
         tests/game_test.cpp
+        tests/mode_test.cpp
         tests/record_test.cpp
         tests/settings_test.cpp
         src/app/name_field.cpp

@@ -25,8 +25,24 @@ One playable level of a game, possibly with its own tile-shifting behaviour.
 _Avoid_: level, round, màn, ván
 
 **Record**:
-The table of best results with player names, kept between sessions.
+The table of best Classic results with player names, kept between sessions.
 _Avoid_: high score, ranking, bảng thành tích
+
+**Mode**:
+The time rule of a game, chosen by the player before it starts.
+_Avoid_: difficulty, game type, chế độ
+
+**Classic**:
+The Mode with the Original's rules, and the only one whose results enter the Record.
+_Avoid_: normal, default mode, original mode
+
+**Custom Time**:
+The Mode in which the player sets the time limit of each Stage.
+_Avoid_: timed mode, custom mode
+
+**Untimed**:
+The Mode without a time limit; the game can still be lost by running out of moves.
+_Avoid_: immortal, endless, bất tử
 
 ## Reverse engineering
 
@@ -35,7 +51,7 @@ The unmodified D4s.exe v1.02 supplied by the user; the reference for correct beh
 _Avoid_: binary, game exe
 
 **Rewrite**:
-The C++17/SDL2 reimplementation that reproduces the Original's behaviour.
+The C++17/SDL2 reimplementation that reproduces the Original's behaviour in Classic and adds other Modes.
 _Avoid_: port, clone, remake
 
 **Quirk**:
