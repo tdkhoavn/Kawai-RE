@@ -1,5 +1,7 @@
 # Luật chơi
 
+Đây là luật của Original và của bản Windows. Bản iOS có Board nhỏ hơn, thời gian Classic ngắn hơn và ít lượt xếp lại hơn, xem [ios.md](ios.md).
+
 Nguồn của mọi mục là [docs/re/form-main.md](../re/form-main.md), trừ khi ghi khác. Phần đánh dấu 🔬 đã được đối chiếu tự động: `kawai_tools golden` chạy chính code của Original trên máy ảo CPU, và test của Rewrite so với kết quả đó (`tests/data/original_board.txt`). Phần lớn các mục khác đã được so với Original chạy trên Windows 7, xem kết quả trong [docs/comparison.md](../comparison.md).
 
 ## Board

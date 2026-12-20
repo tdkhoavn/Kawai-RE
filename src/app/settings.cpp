@@ -34,13 +34,22 @@ int parseNumber(const std::string& key, const std::string& value, int min, int m
 }
 
 Mode parseMode(const std::string& value) {
-    if (value == "classic") return Mode::Classic;
-    if (value == "customTime") return Mode::CustomTime;
-    if (value == "untimed") return Mode::Untimed;
+    for (const Mode mode : {Mode::Classic, Mode::CustomTime, Mode::Untimed})
+        if (value == modeName(mode)) return mode;
     throw std::runtime_error("mode: expected classic, customTime or untimed, got \"" + value + "\"");
 }
 
 }  // namespace
+
+const char* modeName(Mode mode) {
+    return mode == Mode::Classic ? "classic" : mode == Mode::CustomTime ? "customTime" : "untimed";
+}
+
+std::string formatChoices(const ModeChoice& mode, bool sound, bool music, const std::string& name) {
+    return std::string("mode = ") + modeName(mode.mode) + "\nminutes = " + std::to_string(mode.minutes) +
+           "\nsound = " + (sound ? "true" : "false") + "\nmusic = " + (music ? "true" : "false") + "\nname = " + name +
+           "\n";
+}
 
 KeyValues parseKeyValues(const std::string& text) {
     KeyValues result;
@@ -62,6 +71,8 @@ void applySettings(const KeyValues& values, Settings& settings) {
         else if (key == "seed") settings.seed = static_cast<std::uint32_t>(parseNumber(key, value, 0, 0xFFFFFF));
         else if (key == "sound") settings.sound = parseBool(key, value);
         else if (key == "music") settings.music = parseBool(key, value);
+        else if (key == "name") settings.name = value;
+        else if (key == "touch") settings.touch = parseBool(key, value);
         else if (key == "mode") settings.mode.mode = parseMode(value);
         else if (key == "minutes")
             settings.mode.minutes = parseNumber(key, value, ModeChoice::kMinMinutes, ModeChoice::kMaxMinutes);

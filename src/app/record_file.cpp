@@ -6,12 +6,15 @@
 
 #include "app/sdl.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 namespace kawai {
 
 namespace {
 
+#ifdef _WIN32
 std::string toUtf8(const std::wstring& text) {
     if (text.empty()) return {};
     const int length = static_cast<int>(text.size());
@@ -58,14 +61,23 @@ Record importOriginal(const std::string& folder) {
     }
     return {};
 }
+#else
+Record importOriginal(const std::string&) { return {}; }
+#endif
+
+std::string recordPath(const std::string& folder, BoardSize size) {
+    if (size == kOriginalRules.board) return folder + "record.txt";
+    return folder + "record-" + std::to_string(size.columns) + "x" + std::to_string(size.rows) + ".txt";
+}
 
 }  // namespace
 
-Record loadRecord(const std::string& folder) {
-    const std::string path = folder + "record.txt";
+Record loadRecord(const std::string& folder, BoardSize size) {
+    const std::string path = recordPath(folder, size);
     if (!fileExists(path)) {
+        if (size != kOriginalRules.board) return {};
         const Record record = importOriginal(folder);
-        if (record.entries().front().score > 0) saveRecord(folder, record);
+        if (record.entries().front().score > 0) saveRecord(folder, size, record);
         return record;
     }
     try {
@@ -75,8 +87,8 @@ Record loadRecord(const std::string& folder) {
     }
 }
 
-bool saveRecord(const std::string& folder, const Record& record) {
-    const std::string path = folder + "record.txt", text = formatRecord(record);
+bool saveRecord(const std::string& folder, BoardSize size, const Record& record) {
+    const std::string path = recordPath(folder, size), text = formatRecord(record);
     SDL_RWops* file = SDL_RWFromFile(path.c_str(), "wb");
     const bool written = file && SDL_RWwrite(file, text.data(), 1, text.size()) == text.size();
     const bool closed = file && SDL_RWclose(file) == 0;

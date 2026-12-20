@@ -4,6 +4,7 @@
 #include <SDL_mixer.h>
 #include <SDL_ttf.h>
 
+#include <cstdio>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -44,6 +45,17 @@ inline std::string readFile(const std::string& path) {
     std::string text(static_cast<const char*>(data), size);
     SDL_free(data);
     return text;
+}
+
+// Replaces the whole file or, if that fails, leaves the old one.
+inline bool writeFile(const std::string& path, const std::string& text) {
+    const std::string fresh = path + ".new";
+    SDL_RWops* file = SDL_RWFromFile(fresh.c_str(), "wb");
+    const bool written = file && SDL_RWwrite(file, text.data(), 1, text.size()) == text.size();
+    const bool closed = file && SDL_RWclose(file) == 0;
+    const bool done = written && closed && std::rename(fresh.c_str(), path.c_str()) == 0;
+    if (!done) SDL_Log("%s: cannot write", path.c_str());
+    return done;
 }
 
 }  // namespace kawai

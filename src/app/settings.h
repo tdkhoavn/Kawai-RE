@@ -21,7 +21,13 @@ struct Settings {
     bool music = true;
     QuirkFixes fixes;
     ModeChoice mode;  // selected when the game opens
+    std::string name = "Player";  // filled in for a new result
+    bool touch = false;  // buttons instead of keys; on Windows only to try them out
 };
+
+// What the player can change while playing, as text for applySettings().
+std::string formatChoices(const ModeChoice& mode, bool sound, bool music, const std::string& name);
+const char* modeName(Mode mode);
 
 // Throws std::runtime_error on an unknown key or a bad value.
 void applySettings(const KeyValues& values, Settings& settings);
