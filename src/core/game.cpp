@@ -1,5 +1,7 @@
 #include "core/game.h"
 
+#include <array>
+#include <stdexcept>
 #include <utility>
 
 namespace kawai {
@@ -10,16 +12,77 @@ constexpr int kLifeScore = 50;
 constexpr int kFaceColors = 6;
 }  // namespace
 
-Game::Game(VbRandom& random, int faceColor, QuirkFixes fixes, std::optional<int> timeLimitSeconds)
-    : random_(random), fixes_(fixes), timeLimit_(timeLimitSeconds), faceColor_(faceColor) {
+Game::Game(VbRandom& random, int faceColor, QuirkFixes fixes, std::optional<int> timeLimitSeconds,
+           const Rules& rules)
+    : random_(random), fixes_(fixes), timeLimit_(timeLimitSeconds), board_(rules.board), lives_(rules.lives),
+      faceColor_(faceColor) {
     setupStage();
+}
+
+namespace {
+
+// The cells that hold Tiles, row by row.
+Point tileCell(std::size_t i, BoardSize size) {
+    return {static_cast<int>(i) % size.columns + 1, static_cast<int>(i) / size.columns + 1};
+}
+
+}  // namespace
+
+Game::State Game::state() const {
+    State s;
+    s.sprites.resize(static_cast<std::size_t>(board_.size().tileCount()));
+    for (std::size_t i = 0; i < s.sprites.size(); ++i) {
+        const auto& tile = board_.at(tileCell(i, board_.size()));
+        s.sprites[i] = tile ? tile->sprite : -1;
+    }
+    s.phase = phase_ == Phase::Linking ? Phase::Playing : phase_;
+    s.ending = ending_;
+    s.stage = stage_;
+    s.score = score_;
+    s.lives = lives_;
+    // The time that a Link was shown still has to be added.
+    s.elapsedMs = elapsedMs_ + (timeLimit_ && s.phase == Phase::Playing ? linkMs_ : 0);
+    s.faceColor = faceColor_;
+    s.bonus = bonus_;
+    s.beforeMessage = beforeMessage_;
+    return s;
+}
+
+Game::Game(VbRandom& random, QuirkFixes fixes, std::optional<int> timeLimitSeconds, const State& s,
+           BoardSize size)
+    : random_(random), fixes_(fixes), timeLimit_(timeLimitSeconds), board_(size), phase_(s.phase), stage_(s.stage), score_(s.score),
+      lives_(s.lives), elapsedMs_(s.elapsedMs), faceColor_(s.faceColor), bonus_(s.bonus),
+      beforeMessage_(s.beforeMessage), ending_(s.ending) {
+    const auto require = [](bool ok) {
+        if (!ok) throw std::runtime_error("not a possible game");
+    };
+    require(phase_ != Phase::Linking && ending_.has_value() == (phase_ == Phase::GameOver));
+    // Once every Stage is cleared, stage_ is past the last one.
+    require(stage_ >= 0 && stage_ < Board::kStageCount + (ending_ == Ending::AllCleared ? 1 : 0));
+    require(stage_ > 0 || (phase_ != Phase::StageCleared && ending_ != Ending::AllCleared));
+    require(score_ >= 0 && lives_ >= 0 && elapsedMs_ >= 0 && bonus_ >= 0);
+    require(beforeMessage_.score >= 0 && beforeMessage_.lives >= 0);
+    require(faceColor_ >= 0 && faceColor_ < kFaceColors);
+
+    require(s.sprites.size() == static_cast<std::size_t>(size.tileCount()));
+    std::array<int, kKindCount> ofKind{};
+    for (std::size_t i = 0; i < s.sprites.size(); ++i) {
+        const int sprite = s.sprites[i];
+        require(sprite >= -1 && sprite < kSpriteCount);
+        if (sprite < 0) continue;
+        board_.set(tileCell(i, size), Tile{sprite, kindOf(sprite)});
+        ++ofKind[static_cast<std::size_t>(kindOf(sprite))];
+        ++remaining_;
+    }
+    for (const int count : ofKind) require(count % 2 == 0 && count <= 4);
+    require(phase_ != Phase::Playing || board_.findMove());
 }
 
 void Game::setupStage() {
     first_ = second_ = std::nullopt;
     faceColor_ = (random_.below(kFaceColors - 1) + faceColor_ + 1) % kFaceColors;
-    remaining_ = Board::kTileCount;
-    board_.deal();
+    remaining_ = board_.size().tileCount();
+    board_.deal(random_);
     shuffleUntilPlayable();
     elapsedMs_ = 0;
     linkMs_ = 0;
@@ -141,7 +204,7 @@ void Game::end(Ending ending) {
 }
 
 void Game::click(Point cell) {
-    if (phase_ != Phase::Playing || !Board::contains(cell) || !board_.at(cell)) return;
+    if (phase_ != Phase::Playing || !board_.contains(cell) || !board_.at(cell)) return;
     if (!first_) {
         first_ = cell;
         play(Sound::Select);

@@ -46,13 +46,25 @@ File `kawai.ini` cạnh file exe là tùy chọn, mỗi dòng có dạng `khóa 
 | `assets` | tự chọn | Thư mục tài nguyên |
 | `seed` | theo giờ | Trạng thái đầu của `Rnd`, 0–16777215. Cùng seed thì cùng các Board |
 | `mode` | `classic` | Chế độ được chọn sẵn khi mở game: `classic`, `customTime` hoặc `untimed` |
-| `minutes` | `10` | Số phút mỗi Stage của `customTime`, 1–60 |
+| `minutes` | `10` | Số phút mỗi Stage của `customTime`, 1–60. Mặc định là 6 khi `touch = true` |
 | `sound`, `music` | `true` | Bật âm thanh, nhạc |
+| `name` | `Player` | Tên điền sẵn khi vào kỷ lục |
+| `touch` | `false` | Giao diện cảm ứng và Board 12×7 của [bản iOS](docs/spec/ios.md), để thử trên Windows |
 | `clearBeatsTimeUp`, `fullBonusInMessage` | `false` | Sửa các [Quirk](docs/spec/gameplay.md#quirk) |
 
 Có thể dùng `--assets <thư mục>` và `--seed <số>` trên dòng lệnh thay cho file này.
 
 Kết quả được lưu trong `record.txt` cạnh file exe. Nếu bạn có Record của bản gốc ở máy khác, hãy chép `d4s.hst` vào cạnh file exe trước lần chạy đầu. Chi tiết: [docs/spec/record.md](docs/spec/record.md).
+
+## Bản iOS
+
+Chạy từ iOS 9.3.5, đã thử trên iPod touch gen 5 đã jailbreak và có AppSync Unified. Cách build không cần cài Xcode, xem [ADR 0006](docs/adr/0006-ios-without-xcode.md). Trên máy Mac, chuẩn bị một thư mục làm việc gồm `xcode/` (SDK iOS lấy từ Xcode 13.4.1) và `venv/` (có `cmake` và `ninja`), rồi chạy:
+
+```sh
+sh ios/build.sh <thư mục làm việc>
+```
+
+Kết quả nằm trong `out/`: `Kawai.ipa`, và `kawai_install` để cài nó khi chạy trên thiết bị. Khác biệt so với bản Windows: [docs/spec/ios.md](docs/spec/ios.md).
 
 ## Công cụ Python
 

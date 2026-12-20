@@ -33,7 +33,7 @@ The time rule of a game, chosen by the player before it starts.
 _Avoid_: difficulty, game type, chế độ
 
 **Classic**:
-The Mode with the Original's rules, and the only one whose results enter the Record.
+The Mode with fixed rules, and the only one whose results enter the Record. On Windows these are the Original's rules; on iOS the Board is smaller, the time shorter and the reshuffles fewer.
 _Avoid_: normal, default mode, original mode
 
 **Custom Time**:
@@ -44,6 +44,10 @@ _Avoid_: timed mode, custom mode
 The Mode without a time limit; the game can still be lost by running out of moves.
 _Avoid_: immortal, endless, bất tử
 
+**Saved Game**:
+The one unfinished game kept so that the player can continue it later.
+_Avoid_: save file, checkpoint, ván lưu
+
 ## Reverse engineering
 
 **Original**:
@@ -51,7 +55,7 @@ The unmodified D4s.exe v1.02 supplied by the user; the reference for correct beh
 _Avoid_: binary, game exe
 
 **Rewrite**:
-The C++17/SDL2 reimplementation that reproduces the Original's behaviour in Classic and adds other Modes.
+The C++17/SDL2 reimplementation that reproduces the Original's behaviour in Classic on Windows, and adds other Modes and a version for iOS.
 _Avoid_: port, clone, remake
 
 **Quirk**:

@@ -1,27 +1,34 @@
 #include "core/board.h"
 
 #include <algorithm>
+#include <array>
+#include <numeric>
 
 namespace kawai {
 
 namespace {
 
-// Cells that can hold Tiles.
-constexpr int kLeft = 1, kRight = 16, kTop = 1, kBottom = 9;
-constexpr int kHalf = (kRight - kLeft + 1) / 2;
+// The first cell that can hold a Tile; the last one depends on the size.
+constexpr int kLeft = 1, kTop = 1;
 
 int sign(int v) { return (v > 0) - (v < 0); }
 
 }  // namespace
 
-void Board::deal() {
-    cells_.fill(std::nullopt);
+void Board::deal(VbRandom& random) {
+    std::array<int, kKindCount> kinds;
+    std::iota(kinds.begin(), kinds.end(), 0);
+    const int used = size_.tileCount() / 4;
+    if (used < kKindCount)
+        for (int i = 0; i < used; ++i) std::swap(kinds[i], kinds[i + random.below(kKindCount - i)]);
+
+    std::fill(cells_.begin(), cells_.end(), std::nullopt);
     int i = 0;
-    for (int y = kTop; y <= kBottom; ++y)
-        for (int x = kLeft; x <= kRight; ++x, ++i) {
+    for (int y = kTop; y <= size_.rows; ++y)
+        for (int x = kLeft; x <= size_.columns; ++x, ++i) {
             // The last two kinds have a different sprite for each of their Tiles.
-            const int kind = i / 4;
-            set({x, y}, Tile{i < 136 ? kind : i - 102, kind});
+            const int kind = kinds[i / 4];
+            set({x, y}, Tile{kind < 34 ? kind : 34 + (kind - 34) * 4 + i % 4, kind});
         }
 }
 
@@ -46,26 +53,27 @@ void Board::compact(Point first, Point step, int length) {
 }
 
 void Board::shift(int stage) {
-    constexpr int width = kRight - kLeft + 1, height = kBottom - kTop + 1;
-    constexpr int middle = kLeft + kHalf;  // first column of the right half
+    const auto [width, height] = size_;
+    const int right = width, bottom = height, half = width / 2;
+    const int middle = kLeft + half;  // first column of the right half
     if (stage == 1 || stage == 2) {
-        for (int x = kLeft; x <= kRight; ++x) {
+        for (int x = kLeft; x <= right; ++x) {
             if (stage == 1) compact({x, kTop}, {0, 1}, height);
-            else compact({x, kBottom}, {0, -1}, height);
+            else compact({x, bottom}, {0, -1}, height);
         }
         return;
     }
-    for (int y = kTop; y <= kBottom; ++y) {
+    for (int y = kTop; y <= bottom; ++y) {
         switch (stage) {
             case 3: compact({kLeft, y}, {1, 0}, width); break;
-            case 4: compact({kRight, y}, {-1, 0}, width); break;
+            case 4: compact({right, y}, {-1, 0}, width); break;
             case 5:
-                compact({kLeft, y}, {1, 0}, kHalf);
-                compact({kRight, y}, {-1, 0}, kHalf);
+                compact({kLeft, y}, {1, 0}, half);
+                compact({right, y}, {-1, 0}, half);
                 break;
             case 6:
-                compact({middle - 1, y}, {-1, 0}, kHalf);
-                compact({middle, y}, {1, 0}, kHalf);
+                compact({middle - 1, y}, {-1, 0}, half);
+                compact({middle, y}, {1, 0}, half);
                 break;
             default: break;
         }
@@ -102,14 +110,14 @@ std::optional<Link> Board::findLink(Point a, Point b) const {
     const auto columnsOutside = [&] {
         for (int c = a.x - 1; c >= 0; --c)
             if (viaColumn(c)) return true;
-        for (int c = b.x + 1; c < kColumns; ++c)
+        for (int c = b.x + 1; c < columns(); ++c)
             if (viaColumn(c)) return true;
         return false;
     };
     const auto rowsOutside = [&] {
         for (int r = top - 1; r >= 0; --r)
             if (viaRow(r)) return true;
-        for (int r = bottom + 1; r < kRows; ++r)
+        for (int r = bottom + 1; r < rows(); ++r)
             if (viaRow(r)) return true;
         return false;
     };
@@ -133,11 +141,12 @@ std::optional<Link> Board::findLink(Point a, Point b) const {
 }
 
 std::optional<std::pair<Point, Point>> Board::findMove() const {
-    for (int i = 0; i < kColumns * kRows; ++i) {
+    const int width = columns(), count = width * rows();
+    for (int i = 0; i < count; ++i) {
         if (!cells_[i]) continue;
-        for (int j = i + 1; j < kColumns * kRows; ++j) {
+        for (int j = i + 1; j < count; ++j) {
             if (!cells_[j] || cells_[i]->kind != cells_[j]->kind) continue;
-            const Point a{i % kColumns, i / kColumns}, b{j % kColumns, j / kColumns};
+            const Point a{i % width, i / width}, b{j % width, j / width};
             if (findLink(a, b)) return std::pair{a, b};
         }
     }

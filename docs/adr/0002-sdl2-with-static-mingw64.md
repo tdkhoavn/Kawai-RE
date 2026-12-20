@@ -9,4 +9,4 @@ Rewrite phải chạy được trên Windows 7 64-bit, nên dùng SDL2 2.30.x v�
 
 ## Consequences
 
-Windows là mục tiêu chính thức duy nhất. Code game không gọi Win32 API trực tiếp, nên vẫn có thể đưa sang nền tảng khác sau này, nhưng không cam kết hỗ trợ Linux.
+Windows là mục tiêu chính. Bản iOS được thêm sau, xem [ADR 0006](0006-ios-without-xcode.md). Code game không gọi Win32 API trực tiếp, nên vẫn có thể đưa sang nền tảng khác sau này, nhưng không cam kết hỗ trợ Linux.

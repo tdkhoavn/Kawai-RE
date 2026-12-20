@@ -2,8 +2,6 @@
 
 #include <algorithm>
 
-#include "core/game.h"
-
 namespace kawai {
 
 void ModeChoice::cycleMode(int step) {
@@ -15,13 +13,13 @@ void ModeChoice::addMinutes(int delta) {
     if (mode == Mode::CustomTime) minutes = std::clamp(minutes + delta, kMinMinutes, kMaxMinutes);
 }
 
-std::optional<int> ModeChoice::timeLimitSeconds() const {
+std::optional<int> ModeChoice::timeLimitSeconds(const Rules& rules) const {
     switch (mode) {
         case Mode::CustomTime: return minutes * 60;
         case Mode::Untimed: return std::nullopt;
         case Mode::Classic: break;
     }
-    return Game::kClassicTimeLimitSeconds;
+    return rules.classicSeconds;
 }
 
 }  // namespace kawai

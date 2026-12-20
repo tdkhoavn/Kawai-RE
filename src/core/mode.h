@@ -2,6 +2,8 @@
 
 #include <optional>
 
+#include "core/rules.h"
+
 namespace kawai {
 
 enum class Mode { Classic, CustomTime, Untimed };
@@ -19,7 +21,7 @@ struct ModeChoice {
     void addMinutes(int delta);
 
     // Time for each Stage, or none.
-    std::optional<int> timeLimitSeconds() const;
+    std::optional<int> timeLimitSeconds(const Rules& rules) const;
     bool entersRecord() const { return mode == Mode::Classic; }
 };
 

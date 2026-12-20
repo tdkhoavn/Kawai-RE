@@ -8,6 +8,10 @@
 
 using namespace kawai;
 
+namespace {
+const int kColumns = Board().columns(), kRows = Board().rows();
+}
+
 TEST_CASE("Rnd yields VB's well-known first numbers") {
     VbRandom random;
     // .7055475, .533424, .5795186 times 256, rounded down
@@ -23,11 +27,13 @@ TEST_CASE("Randomize keeps the low byte and mixes the argument's high word") {
 }
 
 TEST_CASE("deal gives 36 kinds of 4 Tiles inside an empty border") {
+    VbRandom random(7);
     Board board;
-    board.deal();
+    board.deal(random);
+    CHECK(random.state() == 7);  // the Original draws no numbers here
     int kinds[36] = {}, sprites[42] = {};
-    for (int y = 0; y < Board::kRows; ++y)
-        for (int x = 0; x < Board::kColumns; ++x) {
+    for (int y = 0; y < kRows; ++y)
+        for (int x = 0; x < kColumns; ++x) {
             const auto& tile = board.at({x, y});
             const bool border = x == 0 || x == 17 || y == 0 || y == 10;
             CHECK(tile.has_value() != border);
@@ -37,22 +43,75 @@ TEST_CASE("deal gives 36 kinds of 4 Tiles inside an empty border") {
     for (int i = 0; i < 42; ++i) CHECK(sprites[i] == (i < 34 ? 4 : 1));
 }
 
+TEST_CASE("a phone's Board gets 21 kinds of 4 Tiles, not always the same") {
+    VbRandom random;
+    int dealt[kSpriteCount] = {};
+    for (int deal = 0; deal < 100; ++deal) {
+        Board board(kPhoneRules.board);
+        board.deal(random);
+        int kinds[kKindCount] = {}, sprites[kSpriteCount] = {};
+        for (int y = 0; y < 9; ++y)
+            for (int x = 0; x < 14; ++x) {
+                const auto& tile = board.at({x, y});
+                const bool border = x == 0 || x == 13 || y == 0 || y == 8;
+                REQUIRE(tile.has_value() != border);
+                if (!tile) continue;
+                REQUIRE(tile->kind == kindOf(tile->sprite));
+                ++kinds[tile->kind], ++sprites[tile->sprite], ++dealt[tile->sprite];
+            }
+        int used = 0;
+        for (int n : kinds) {
+            CHECK((n == 0 || n == 4));
+            used += n == 4;
+        }
+        CHECK(used == 21);
+        for (int i = 34; i < kSpriteCount; ++i) CHECK(sprites[i] <= 1);
+    }
+    for (int n : dealt) CHECK(n > 0);
+}
+
+TEST_CASE("a phone's Board shifts in halves of 6 columns") {
+    const auto row = [](int stage) {
+        Board board(kPhoneRules.board);
+        for (const int x : {3, 6, 7, 10}) board.set({x, 7}, Tile{x, x});
+        board.shift(stage);
+        std::string result;
+        for (int x = 0; x < board.columns(); ++x) {
+            const auto& tile = board.at({x, 7});
+            result += tile ? static_cast<char>('a' + tile->kind) : '.';
+        }
+        return result;
+    };
+    CHECK(row(3) == ".dghk.........");
+    CHECK(row(4) == ".........dghk.");
+    CHECK(row(5) == ".dg........hk.");
+    CHECK(row(6) == ".....dghk.....");
+}
+
+TEST_CASE("a Link on a phone's Board may pass through its whole border") {
+    Board board(kPhoneRules.board);
+    VbRandom random;
+    board.deal(random);
+    CHECK(board.findLink({1, 7}, {12, 7}) == Link{{1, 7}, {1, 8}, {12, 8}, {12, 7}});
+    CHECK(board.findLink({12, 1}, {12, 7}) == Link{{12, 1}, {13, 1}, {13, 7}, {12, 7}});
+}
+
 namespace {
 
 Board readBoard(std::istream& in) {
     Board board;
     std::string word;
-    for (int i = 0; i < Board::kColumns * Board::kRows; ++i) {
+    for (int i = 0; i < kColumns * kRows; ++i) {
         REQUIRE(static_cast<bool>(in >> word));
         if (word != ".")
-            board.set({i % Board::kColumns, i / Board::kColumns}, Tile{0, std::stoi(word)});
+            board.set({i % kColumns, i / kColumns}, Tile{0, std::stoi(word)});
     }
     return board;
 }
 
 bool sameKinds(const Board& a, const Board& b) {
-    for (int y = 0; y < Board::kRows; ++y)
-        for (int x = 0; x < Board::kColumns; ++x) {
+    for (int y = 0; y < kRows; ++y)
+        for (int x = 0; x < kColumns; ++x) {
             const auto &p = a.at({x, y}), &q = b.at({x, y});
             if (p.has_value() != q.has_value() || (p && p->kind != q->kind)) return false;
         }

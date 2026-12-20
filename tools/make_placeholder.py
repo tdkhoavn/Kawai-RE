@@ -111,6 +111,19 @@ def status_sheet():
     return image
 
 
+def icon(size):
+    """The app icon of iOS, which rounds the corners itself: one Tile."""
+    image = Image.new("RGB", (1024, 1024), (18, 34, 66))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((232, 152, 852, 932), 70, fill=(167, 164, 150))
+    draw.rounded_rectangle((172, 92, 792, 872), 70, fill=FACES[0])
+    cx, cy = 482, 482
+    draw.polygon([(cx + x * 17, cy + y * 17) for x, y in regular(5, 16, inner=8)], fill=COLORS[0])
+    draw.ellipse((cx - 125, cy - 125, cx + 125, cy + 125), fill="white")
+    draw.text((cx, cy), "K", font=font(190), fill=COLORS[0], anchor="mm")
+    return image.resize((size, size), Image.LANCZOS)
+
+
 def sound(path, notes):
     """Write (frequency, seconds) notes as a decaying tone each."""
     rate, samples = 22050, bytearray()
@@ -140,6 +153,8 @@ def main():
         background(level).save(OUT / f"images/Form_Main.Pic_Level.{level}.jpg", quality=85)
     title().save(OUT / "images/Form_Main.Pic_Title.jpg", quality=90)
     status_sheet().save(OUT / "images/Form_Main.Pic_Data.gif")
+    for name, size in {"60x60@2x": 120, "60x60@3x": 180, "76x76@2x": 152, "83.5x83.5@2x": 167}.items():
+        icon(size).save(ROOT.parent / f"ios/Icon-{name}.png")
     for number, notes in {
         201: [(330, 0.08)],
         202: [(660, 0.06)],

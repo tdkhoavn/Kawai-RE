@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/board.h"
+#include "core/rules.h"
 #include "core/vb_random.h"
 
 namespace kawai {
@@ -30,13 +31,35 @@ enum class Ending { AllCleared, NoMoves, TimeUp };
 // nothing here draws or plays anything. Rules: docs/spec/gameplay.md
 class Game {
 public:
-    static constexpr int kClassicTimeLimitSeconds = 600;
     static constexpr int kLinkMs = 200;
 
+    // What the status bar shows. While a message is up this is still the state
+    // before its bonus, because the Original does not redraw behind it.
+    struct Status {
+        int score = 0, lives = 0;
+    };
+
     // `faceColor` is the colour of the previous game, or 0. `timeLimitSeconds`
-    // is for each Stage; without it time never runs out and gives no bonus.
+    // is for each Stage, whatever `rules` say about Classic; without it time
+    // never runs out and gives no bonus.
     explicit Game(VbRandom& random, int faceColor = 0, QuirkFixes fixes = {},
-                  std::optional<int> timeLimitSeconds = kClassicTimeLimitSeconds);
+                  std::optional<int> timeLimitSeconds = kOriginalRules.classicSeconds,
+                  const Rules& rules = kOriginalRules);
+
+    // What a game that is not being played right now needs to go on later. A
+    // Tile or Pair that was being chosen is forgotten.
+    struct State {
+        std::vector<int> sprites;  // row by row, -1 for an empty cell
+        Phase phase = Phase::Playing;  // never Linking
+        std::optional<Ending> ending;
+        int stage = 0, score = 0, lives = 0, elapsedMs = 0, faceColor = 0, bonus = 0;
+        Status beforeMessage;
+    };
+    State state() const;
+    // Go on from `state`. Throws std::runtime_error if no game can be like that
+    // on a Board of this size.
+    Game(VbRandom& random, QuirkFixes fixes, std::optional<int> timeLimitSeconds, const State& state,
+         BoardSize size = kOriginalRules.board);
 
     // Advance the clock. The Original does this about every 30 ms.
     void tick(int elapsedMs);
@@ -50,11 +73,6 @@ public:
     int stage() const { return stage_; }  // 0-based
     int score() const { return score_; }
     int lives() const { return lives_; }
-    // What the status bar shows. While a message is up this is still the state
-    // before its bonus, because the Original does not redraw behind it.
-    struct Status {
-        int score = 0, lives = 0;
-    };
     Status status() const;
     int remainingTiles() const { return remaining_; }
     std::optional<int> timeLimitSeconds() const { return timeLimit_; }
@@ -92,7 +110,7 @@ private:
     Phase phase_ = Phase::Playing;
     int stage_ = 0;
     int score_ = 0;
-    int lives_ = 10;
+    int lives_;
     int remaining_ = 0;
     int elapsedMs_ = 0;
     int linkMs_ = 0;

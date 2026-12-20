@@ -53,6 +53,15 @@ TEST_CASE("a new game starts with a playable full Board") {
     CHECK(game.faceColor() != 0);
 }
 
+TEST_CASE("a phone's game has fewer Tiles, lives and seconds") {
+    VbRandom random;
+    const Game game(random, 0, {}, kPhoneRules.classicSeconds, kPhoneRules);
+    CHECK(game.remainingTiles() == 84);
+    CHECK(game.lives() == 3);
+    CHECK(game.remainingSeconds() == 360);
+    CHECK(game.board().findMove());
+}
+
 TEST_CASE("the same seed gives the same game") {
     VbRandom a(1234), b(1234);
     Game first(a), second(b);

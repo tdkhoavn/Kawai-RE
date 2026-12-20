@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 project(kawai VERSION 0.1.0 LANGUAGES C CXX)
+if(IOS)
+    enable_language(OBJC)
+    set(BUILD_TESTING OFF CACHE BOOL "")  # the rules are tested on Windows
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,17 +28,30 @@ set(BUILD_SHARED_LIBS OFF)
 set(SDL_SHARED OFF CACHE INTERNAL "")
 set(SDL_STATIC ON CACHE INTERNAL "")
 set(SDL_TEST OFF CACHE INTERNAL "")
+if(IOS)
+    # Not needed, and game controllers would ask for Bluetooth.
+    foreach(feature HAPTIC HIDAPI JOYSTICK SENSOR)
+        set(SDL_${feature} OFF CACHE INTERNAL "")
+    endforeach()
+endif()
 
 set(SDL2IMAGE_SAMPLES OFF CACHE INTERNAL "")
+set(SDL2IMAGE_BACKEND_IMAGEIO OFF CACHE INTERNAL "")  # decode the same way everywhere
 foreach(format AVIF BMP JXL LBM PCX PNM QOI SVG TGA TIF WEBP XCF XPM XV)
     set(SDL2IMAGE_${format} OFF CACHE INTERNAL "")
 endforeach()
 
-# WAV, and MIDI through the synthesizer of Windows.
+# WAV, and MIDI through the synthesizer of Windows. iOS has no instruments for
+# MIDI, so there the music is FLAC, made by ios/render_midi.c.
 set(SDL2MIXER_SAMPLES OFF CACHE INTERNAL "")
-set(SDL2MIXER_MIDI_NATIVE ON CACHE INTERNAL "")
+if(IOS)
+    set(SDL2MIXER_MIDI OFF CACHE INTERNAL "")
+else()
+    set(SDL2MIXER_MIDI_NATIVE ON CACHE INTERNAL "")
+    set(SDL2MIXER_FLAC OFF CACHE INTERNAL "")
+endif()
 set(SDL2MIXER_VORBIS OFF CACHE INTERNAL "")
-foreach(format CMD FLAC GME MIDI_FLUIDSYNTH MIDI_TIMIDITY MOD MP3 OPUS WAVPACK)
+foreach(format CMD GME MIDI_FLUIDSYNTH MIDI_TIMIDITY MOD MP3 OPUS WAVPACK)
     set(SDL2MIXER_${format} OFF CACHE INTERNAL "")
 endforeach()
 
@@ -60,7 +77,7 @@ FetchContent_MakeAvailable(SDL2 SDL2_image SDL2_mixer SDL2_ttf)
 
 # --- The game ---
 
-add_library(kawai_view STATIC src/app/name_field.cpp src/app/screen.cpp src/app/settings.cpp src/app/view.cpp)
+add_library(kawai_view STATIC src/app/name_field.cpp src/app/saved_game.cpp src/app/screen.cpp src/app/settings.cpp src/app/view.cpp)
 target_compile_options(kawai_view PRIVATE -Wall -Wextra)
 target_link_libraries(kawai_view PUBLIC
     kawai_core
@@ -68,6 +85,18 @@ target_link_libraries(kawai_view PUBLIC
     SDL2_mixer::SDL2_mixer-static
     SDL2_ttf::SDL2_ttf-static
     SDL2::SDL2-static)
+
+if(IOS)
+    enable_language(OBJCXX)
+    add_executable(kawai src/app/main.cpp src/app/audio.cpp src/app/ios.mm src/app/record_file.cpp)
+    set_target_properties(kawai PROPERTIES MACOSX_BUNDLE ON MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/ios/Info.plist)
+    # SDL uses it for keyboards and mice from iOS 14.
+    target_link_libraries(kawai PRIVATE SDL2::SDL2main kawai_view "-weak_framework GameController")
+    add_executable(kawai_install ios/install.m)
+    set_target_properties(kawai_install PROPERTIES MACOSX_BUNDLE OFF COMPILE_OPTIONS -fobjc-arc)
+    target_link_libraries(kawai_install PRIVATE "-framework Foundation" "-framework MobileCoreServices")
+    return()
+endif()
 
 add_executable(kawai WIN32 src/app/main.cpp src/app/audio.cpp src/app/record_file.cpp)
 target_compile_options(kawai PRIVATE -Wall -Wextra)
@@ -88,8 +117,10 @@ if(BUILD_TESTING)
         tests/game_test.cpp
         tests/mode_test.cpp
         tests/record_test.cpp
+        tests/saved_game_test.cpp
         tests/settings_test.cpp
         src/app/name_field.cpp
+        src/app/saved_game.cpp
         src/app/settings.cpp)
     target_include_directories(kawai_tests PRIVATE ${doctest_SOURCE_DIR})
     target_compile_definitions(kawai_tests PRIVATE KAWAI_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")

@@ -16,8 +16,11 @@ Audio::Audio(const std::string& assets, bool sound, bool music) : soundOn_(sound
     }
     // The Original also contains a song 103 but never plays it.
     for (const int number : {101, 102}) {
-        const std::string path = assets + "/music/" + std::to_string(number) + ".mid";
-        if (Mix_Music* song = Mix_LoadMUS(path.c_str())) songs_.emplace_back(song);
+        // iOS cannot play MIDI, see docs/spec/ios.md
+        const std::string path = assets + "/music/" + std::to_string(number);
+        Mix_Music* song = Mix_LoadMUS((path + ".mid").c_str());
+        if (!song) song = Mix_LoadMUS((path + ".flac").c_str());
+        if (song) songs_.emplace_back(song);
         else SDL_Log("%s: %s", path.c_str(), Mix_GetError());
     }
 }
@@ -31,12 +34,19 @@ void Audio::play(const std::vector<Sound>& sounds) {
 }
 
 void Audio::update() {
-    if (!musicOn_ || songs_.empty() || Mix_PlayingMusic()) return;
+    if (!musicOn_ || musicHeld_ || songs_.empty() || Mix_PlayingMusic()) return;
     if (Mix_PlayMusic(songs_[nextSong_].get(), 1) != 0) {
         SDL_Log("music: %s", Mix_GetError());
         musicOn_ = false;
     }
     nextSong_ = (nextSong_ + 1) % songs_.size();
+}
+
+void Audio::holdMusic(bool hold) {
+    if (hold == musicHeld_) return;
+    musicHeld_ = hold;
+    if (hold) Mix_PauseMusic();
+    else Mix_ResumeMusic();
 }
 
 void Audio::toggleMusic() {
